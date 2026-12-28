@@ -334,6 +334,165 @@ class PlatformOwnerTests(unittest.TestCase):
         ).read_text(encoding='utf-8')
         self.assertIn('puede_editar_suscripcion', plantilla)
         self.assertIn('Solo el dueño de ClinicRD', plantilla)
+        self.assertLess(
+            plantilla.find('Actualizar Empresa'),
+            plantilla.find('Mejorar mi plan'),
+        )
+
+    def test_owner_can_renew_dates_without_rnc_or_address(self):
+        import routes.admin_companies as companies
+
+        owner = app_module.User(
+            31, 'Dueño', 'dueno@clinicrd.com', 'Administrador', tenant_id=None,
+        )
+        empresa = {
+            'id': 3,
+            'nombre': 'CAIDSLASCHARCAS',
+            'razon_social': 'CAIDSLASCHARCAS',
+            'rnc': None,
+            'telefono': '8093592572',
+            'email': 'dra.winnieramirez@gmail.com',
+            'direccion': None,
+            'fecha_inicio': date(2026, 11, 25),
+            'fecha_fin': date(2026, 12, 25),
+            'licencias_totales': 5,
+            'plan': 'empresarial',
+            'estado': 'suspendido',
+            'tipo_empresa': 'centro_salud',
+        }
+        captured = {}
+
+        def fake_update(query, params=None):
+            captured['params'] = params
+
+        with app_module.app.test_request_context(
+            '/admin/empresas/editar/3',
+            method='POST',
+            data={
+                'nombre': 'CAIDSLASCHARCAS',
+                'razon_social': 'CAIDSLASCHARCAS',
+                'rnc': 'None',
+                'telefono': '8093592572',
+                'email': 'dra.winnieramirez@gmail.com',
+                'direccion': 'None',
+                'tipo_empresa': 'centro_salud',
+                'fecha_inicio': '2026-11-25',
+                'fecha_fin': '2027-01-25',
+                'licencias_totales': '5',
+                'plan': 'empresarial',
+                'estado': 'activo',
+            },
+        ):
+            with (
+                patch.object(companies, 'current_user', owner),
+                patch.object(companies, 'get_current_tenant_id', return_value=None),
+                patch.object(companies, 'execute_query', return_value=empresa),
+                patch.object(companies, 'execute_update', side_effect=fake_update),
+                patch.object(companies, 'flash'),
+                patch(
+                    'services.identificadores.error_rnc_en_otra_empresa',
+                    return_value=None,
+                ),
+                patch(
+                    'services.company_email_change.asegurar_columnas_cambio_correo',
+                ),
+                patch(
+                    'services.company_email_change.solicitar_cambio_correo_empresa',
+                    return_value=('igual', None),
+                ),
+            ):
+                companies.admin_empresas_editar.__wrapped__(3)
+
+        self.assertEqual(captured['params'][6], '2026-11-25')
+        self.assertEqual(captured['params'][7], '2027-01-25')
+        self.assertEqual(captured['params'][10], 'activo')
+        self.assertIsNone(captured['params'][2])
+        self.assertIsNone(captured['params'][5])
+
+    def test_owner_renewal_reactivates_expired_company(self):
+        import routes.admin_companies as companies
+
+        owner = app_module.User(
+            31, 'Dueño', 'dueno@clinicrd.com', 'Administrador', tenant_id=None,
+        )
+        empresa = {
+            'id': 3,
+            'nombre': 'CAIDSLASCHARCAS',
+            'razon_social': 'CAIDSLASCHARCAS',
+            'rnc': '101140895',
+            'telefono': '8093592572',
+            'email': 'dra.winnieramirez@gmail.com',
+            'direccion': None,
+            'fecha_inicio': date(2026, 11, 25),
+            'fecha_fin': date(2026, 12, 25),
+            'licencias_totales': 5,
+            'plan': 'empresarial',
+            'estado': 'suspendido',
+            'tipo_empresa': 'centro_salud',
+        }
+        captured = {}
+
+        def fake_update(query, params=None):
+            captured['params'] = params
+
+        with app_module.app.test_request_context(
+            '/admin/empresas/editar/3',
+            method='POST',
+            data={
+                'nombre': 'CAIDSLASCHARCAS',
+                'razon_social': 'CAIDSLASCHARCAS',
+                'rnc': '101140895',
+                'telefono': '8093592572',
+                'email': 'dra.winnieramirez@gmail.com',
+                'direccion': '',
+                'tipo_empresa': 'centro_salud',
+                'fecha_inicio': '2026-11-25',
+                'fecha_fin': '2027-03-31',
+                'licencias_totales': '5',
+                'plan': 'empresarial',
+                'estado': 'suspendido',
+            },
+        ):
+            with (
+                patch.object(companies, 'current_user', owner),
+                patch.object(companies, 'get_current_tenant_id', return_value=None),
+                patch.object(companies, 'execute_query', return_value=empresa),
+                patch.object(companies, 'execute_update', side_effect=fake_update),
+                patch.object(companies, 'flash'),
+                patch(
+                    'services.identificadores.error_rnc_en_otra_empresa',
+                    return_value=None,
+                ),
+                patch(
+                    'services.company_email_change.asegurar_columnas_cambio_correo',
+                ),
+                patch(
+                    'services.company_email_change.solicitar_cambio_correo_empresa',
+                    return_value=('igual', None),
+                ),
+            ):
+                companies.admin_empresas_editar.__wrapped__(3)
+
+        self.assertEqual(captured['params'][7], '2027-03-31')
+        self.assertEqual(captured['params'][10], 'activo')
+
+    def test_form_does_not_render_null_as_none(self):
+        import routes.admin_companies as companies
+
+        empresa = companies._empresa_para_formulario({
+            'rnc': None,
+            'direccion': None,
+            'nombre': 'Clinica',
+            'razon_social': 'Clinica',
+            'telefono': '8093592572',
+            'email': 'a@example.com',
+            'fecha_inicio': date(2026, 11, 25),
+            'fecha_fin': date(2026, 12, 25),
+        })
+        self.assertEqual(empresa['rnc'], '')
+        self.assertEqual(empresa['direccion'], '')
+        self.assertEqual(empresa['fecha_inicio'], '2026-11-25')
+        self.assertEqual(empresa['fecha_fin'], '2026-12-25')
 
 
 if __name__ == '__main__':

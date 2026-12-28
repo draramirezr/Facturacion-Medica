@@ -214,14 +214,37 @@ def _fecha_iso(value):
     return str(value)[:10]
 
 
+def _texto_formulario(value):
+    """Evita pintar NULL de MySQL como el texto 'None' en el formulario."""
+    if value is None:
+        return ''
+    texto = str(value).strip()
+    if texto.lower() == 'none':
+        return ''
+    return texto
+
+
+def _empresa_para_formulario(empresa):
+    data = dict(empresa)
+    for campo in (
+        'nombre', 'razon_social', 'rnc', 'telefono', 'email', 'direccion',
+    ):
+        data[campo] = _texto_formulario(data.get(campo))
+    data['fecha_inicio'] = _fecha_iso(data.get('fecha_inicio'))
+    data['fecha_fin'] = _fecha_iso(data.get('fecha_fin'))
+    return data
+
+
 def _company_form_values():
     return {
         'nombre': sanitize_input(request.form.get('nombre', ''), 255),
         'razon_social': sanitize_input(request.form.get('razon_social', ''), 255),
-        'rnc': sanitize_input(request.form.get('rnc', ''), 20),
+        'rnc': _texto_formulario(sanitize_input(request.form.get('rnc', ''), 20)),
         'telefono': sanitize_input(request.form.get('telefono', ''), 20),
         'email': request.form.get('email', '').strip().lower(),
-        'direccion': sanitize_input(request.form.get('direccion', ''), 500),
+        'direccion': _texto_formulario(
+            sanitize_input(request.form.get('direccion', ''), 500)
+        ),
         'fecha_inicio': request.form.get('fecha_inicio'),
         'fecha_fin': request.form.get('fecha_fin'),
         'licencias_totales': validate_int(
@@ -236,38 +259,53 @@ def _company_form_values():
     }
 
 
-def _validate_company(values, editing=False):
+def _validate_company(values, editing=False, empresa=None):
     if values['tipo_empresa'] not in ('medico', 'centro_salud'):
         return 'Tipo de empresa inválido'
-    required = (
-        'nombre', 'razon_social', 'rnc', 'telefono', 'email', 'direccion',
+    rnc_previo = _texto_formulario((empresa or {}).get('rnc'))
+    direccion_previa = _texto_formulario((empresa or {}).get('direccion'))
+    required = [
+        'nombre', 'razon_social', 'telefono', 'email',
         'fecha_inicio', 'fecha_fin', 'licencias_totales', 'plan',
-    )
+    ]
+    # En altas el RNC y la dirección siguen siendo obligatorios. Si una
+    # empresa ya existía sin esos datos, el dueño puede renovar fechas.
+    if not editing or rnc_previo:
+        required.append('rnc')
+    if not editing or direccion_previa:
+        required.append('direccion')
     if editing:
-        required += ('estado',)
+        required.append('estado')
     if any(values[key] in (None, '') for key in required):
         return 'Todos los campos son obligatorios'
     error_nombre = validar_nombre_empresa(values.get('nombre'))
     if error_nombre:
         return error_nombre
     rnc_digits = re.sub(r'\D', '', values['rnc'] or '')
-    values['rnc'] = rnc_digits
+    values['rnc'] = rnc_digits or None
     telefono_digits = re.sub(r'\D', '', values['telefono'] or '')
     values['telefono'] = telefono_digits
-    if values['tipo_empresa'] == 'medico':
-        # Médico/consultorio: cédula (11) o RNC personal (9), ambos válidos ante DGII.
-        if len(rnc_digits) == 11:
-            if error_cedula(rnc_digits):
-                return error_cedula(rnc_digits)
-        elif len(rnc_digits) == 9:
-            if error_rnc(rnc_digits):
-                return error_rnc(rnc_digits)
-        else:
+    if rnc_digits:
+        if values['tipo_empresa'] == 'medico':
+            # Médico/consultorio: cédula (11) o RNC personal (9), ambos válidos ante DGII.
+            if len(rnc_digits) == 11:
+                if error_cedula(rnc_digits):
+                    return error_cedula(rnc_digits)
+            elif len(rnc_digits) == 9:
+                if error_rnc(rnc_digits):
+                    return error_rnc(rnc_digits)
+            else:
+                return 'La cédula debe tener 11 números (o RNC de 9 números)'
+        elif not validate_digits(rnc_digits, 9):
+            return 'El RNC debe tener 9 números, sin guiones.'
+        elif error_rnc(rnc_digits):
+            return error_rnc(rnc_digits)
+    elif not editing or rnc_previo:
+        if values['tipo_empresa'] == 'medico':
             return 'La cédula debe tener 11 números (o RNC de 9 números)'
-    elif not validate_digits(rnc_digits, 9):
         return 'El RNC debe tener 9 números, sin guiones.'
-    elif error_rnc(rnc_digits):
-        return error_rnc(rnc_digits)
+    if not values.get('direccion') and (not editing or direccion_previa):
+        return 'Todos los campos son obligatorios'
     if not validate_digits(telefono_digits, 10):
         return 'El teléfono debe contener exactamente 10 números'
     if not validate_email(values['email']):
@@ -295,6 +333,14 @@ def _validate_company(values, editing=False):
         end = datetime.strptime(values['fecha_fin'], '%Y-%m-%d').date()
         if end <= start:
             return 'La fecha de fin debe ser posterior a la fecha de inicio'
+        fecha_fin_previa = (empresa or {}).get('fecha_fin')
+        if isinstance(fecha_fin_previa, str) and fecha_fin_previa:
+            try:
+                fecha_fin_previa = datetime.strptime(
+                    fecha_fin_previa[:10], '%Y-%m-%d'
+                ).date()
+            except ValueError:
+                fecha_fin_previa = None
         if (
             editing
             and usuario_es_dueno_software(current_user)
@@ -307,8 +353,35 @@ def _validate_company(values, editing=False):
                 '"suspendido" automáticamente.',
                 'warning',
             )
+        elif (
+            editing
+            and usuario_es_dueno_software(current_user)
+            and end >= date.today()
+            and values['estado'] == 'suspendido'
+            and fecha_fin_previa
+            and fecha_fin_previa < date.today()
+        ):
+            values['estado'] = 'activo'
+            flash(
+                'La suscripción se renovó y el estado se cambió a '
+                '"activo" automáticamente.',
+                'success',
+            )
+        elif (
+            editing
+            and usuario_es_dueno_software(current_user)
+            and end >= date.today()
+            and values['estado'] == 'suspendido'
+        ):
+            flash(
+                'La fecha de fin ya está vigente. Cambie el estado a '
+                '"Activo" para reactivar el acceso de la empresa.',
+                'warning',
+            )
     except ValueError:
         return 'Fechas inválidas'
+    if not values.get('direccion'):
+        values['direccion'] = None
     return None
 
 
@@ -400,6 +473,7 @@ def admin_empresas_editar(empresa_id):
         empresa = execute_query(
             'SELECT * FROM empresas WHERE id=%s', (empresa_id,),
         ) or empresa
+        empresa = _empresa_para_formulario(empresa)
         precios = catalogo_precios()
         return render_template(
             'admin/empresas/form.html',
@@ -416,7 +490,7 @@ def admin_empresas_editar(empresa_id):
     values = _company_form_values()
     values = _conservar_suscripcion_si_no_es_dueno(values, empresa)
     values['empresa_id'] = empresa_id
-    error = _validate_company(values, editing=True)
+    error = _validate_company(values, editing=True, empresa=empresa)
     if error:
         flash(error, 'error')
         return redirect(url_for('admin_empresas_editar', empresa_id=empresa_id))

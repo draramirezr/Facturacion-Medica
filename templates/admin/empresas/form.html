@@ -113,7 +113,13 @@
             <p class="text-muted">Datos de la empresa</p>
         </div>
         
-        <form method="POST">
+        <form method="POST" id="form-empresa">
+            {% if empresa and (not empresa.get('rnc') or not empresa.get('direccion')) %}
+            <div class="alert alert-warning">
+                Faltan el RNC o la dirección. Puede actualizar las fechas de
+                suscripción y completar esos datos después.
+            </div>
+            {% endif %}
             <!-- Información Básica -->
             <div class="row">
                 <div class="col-md-12 mb-3">
@@ -133,18 +139,18 @@
                 {% set doc_nombre = 'Cédula' if es_medico_doc else 'RNC' %}
                 <div class="col-md-6 mb-3">
                     <label for="rnc" class="form-label">
-                        <span id="documento-label">{{ doc_nombre }}</span> <span class="required-asterisk">*</span>
+                        <span id="documento-label">{{ doc_nombre }}</span>
+                        {% if not empresa or empresa.get('rnc') %}<span class="required-asterisk">*</span>{% endif %}
                     </label>
                     {# Tope HTML 11: el JS ajusta a 9/11 según tipo. Evita que un handler global quede fijado en 9. #}
                     <input type="text" class="form-control" id="rnc" name="rnc"
-                           value="{{ empresa['rnc'] if empresa else '' }}"
+                           value="{{ empresa['rnc'] if empresa and empresa['rnc'] else '' }}"
                            inputmode="numeric"
-                           minlength="9"
+                           {% if not empresa or empresa.get('rnc') %}minlength="9" required{% endif %}
                            maxlength="11"
                            pattern="{{ '[0-9]{9}|[0-9]{11}' if es_medico_doc else '[0-9]{9}' }}"
                            data-digits-only="11"
-                           title="{{ 'Cédula: 11 números, sin guiones (también se acepta RNC de 9)' if es_medico_doc else 'El RNC debe tener 9 números, sin guiones ni otros caracteres' }}"
-                           required>
+                           title="{{ 'Cédula: 11 números, sin guiones (también se acepta RNC de 9)' if es_medico_doc else 'El RNC debe tener 9 números, sin guiones ni otros caracteres' }}">
                 </div>
                 
                 <div class="col-md-6 mb-3">
@@ -179,8 +185,9 @@
                 </div>
                 
                 <div class="col-md-12 mb-3">
-                    <label for="direccion" class="form-label">Dirección <span class="required-asterisk">*</span></label>
-                    <textarea class="form-control" id="direccion" name="direccion" rows="3" required>{{ empresa['direccion'] if empresa else '' }}</textarea>
+                    <label for="direccion" class="form-label">Dirección {% if not empresa or empresa.get('direccion') %}<span class="required-asterisk">*</span>{% endif %}</label>
+                    <textarea class="form-control" id="direccion" name="direccion" rows="3"
+                              {% if not empresa or empresa.get('direccion') %}required{% endif %}>{{ empresa['direccion'] if empresa and empresa['direccion'] else '' }}</textarea>
                 </div>
                 
                 <div class="col-md-12 mb-3">
@@ -308,69 +315,13 @@
                     <input type="hidden" name="estado" value="{{ empresa['estado'] or 'activo' }}">
                     {% endif %}
                     <small class="text-muted">
-                        ⚠️ Suspender/Inactivar bloqueará el acceso a todos los usuarios
+                        ⚠️ Suspender/Inactivar bloqueará el acceso a todos los usuarios.
+                        Para reactivar una suscripción vencida, ponga una fecha de fin
+                        vigente y cambie el estado a Activo.
                     </small>
                 </div>
                 {% endif %}
             </div>
-
-            {% if empresa and not es_dueno_software and not empresa.get('es_demo') %}
-            <hr class="my-4">
-            <h5 class="section-title">
-                <i class="fas fa-arrow-trend-up me-2"></i>
-                Mejorar mi plan
-            </h5>
-            {% if upgrade_pendiente %}
-            <div class="alert alert-info">
-                <i class="fas fa-clock me-2"></i>
-                Tiene un upgrade activo a <strong>{{ plan_etiquetas.get(upgrade_pendiente.plan_nuevo, upgrade_pendiente.plan_nuevo) }}</strong>.
-                Pague antes del <strong>{{ upgrade_pendiente.vence_pago }}</strong>
-                {% if upgrade_pendiente.factura_numero %}
-                (factura {{ upgrade_pendiente.factura_numero }}).
-                {% else %}
-                .
-                {% endif %}
-                Contacte a soporte para coordinar el pago.
-            </div>
-            {% elif planes_upgrade %}
-            <p class="text-muted">
-                El nuevo plan se activa al instante. Tiene {{ upgrade_gracia_dias }} días para pagar;
-                si no se registra el cobro, el acceso se suspende y vuelve al plan anterior.
-            </p>
-            <form method="post" action="{{ url_for('admin_empresa_solicitar_upgrade', empresa_id=empresa.id) }}" class="row g-3 align-items-end">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="col-md-8">
-                    <label for="plan_nuevo" class="form-label">Plan superior</label>
-                    <select class="form-select" id="plan_nuevo" name="plan_nuevo" required>
-                        {% for clave in planes_upgrade %}
-                        <option value="{{ clave }}">
-                            {{ plan_etiquetas.get(clave, clave) }}
-                            {% if precios_planes and precios_planes.get(clave) %}
-                            — {{ precios_planes[clave].mensual_dop }}/mes
-                            {% endif %}
-                        </option>
-                        {% endfor %}
-                    </select>
-                </div>
-                <div class="col-md-4">
-                    <button type="submit" class="btn btn-guardar w-100">
-                        <i class="fas fa-bolt me-2"></i>Activar upgrade
-                    </button>
-                </div>
-            </form>
-            {% else %}
-            <p class="text-muted mb-0">Ya tiene el plan más alto disponible en línea.</p>
-            {% endif %}
-            {% elif empresa and empresa.get('es_demo') and not es_dueno_software %}
-            <hr class="my-4">
-            <div class="alert alert-secondary mb-0">
-                <i class="fas fa-flask me-2"></i>
-                Si su demo ya venció, use
-                <a href="{{ url_for('contratar_plan') }}">Contratar plan</a>
-                para reactivar el consultorio con los mismos datos.
-                Si aún está en prueba, soporte puede extender el demo desde el panel dueño.
-            </div>
-            {% endif %}
             
             <hr class="my-4">
             
@@ -385,6 +336,63 @@
                 </button>
             </div>
         </form>
+        {% if empresa and not es_dueno_software and not empresa.get('es_demo') %}
+        <hr class="my-4">
+        <h5 class="section-title">
+            <i class="fas fa-arrow-trend-up me-2"></i>
+            Mejorar mi plan
+        </h5>
+        {% if upgrade_pendiente %}
+        <div class="alert alert-info">
+            <i class="fas fa-clock me-2"></i>
+            Tiene un upgrade activo a <strong>{{ plan_etiquetas.get(upgrade_pendiente.plan_nuevo, upgrade_pendiente.plan_nuevo) }}</strong>.
+            Pague antes del <strong>{{ upgrade_pendiente.vence_pago }}</strong>
+            {% if upgrade_pendiente.factura_numero %}
+            (factura {{ upgrade_pendiente.factura_numero }}).
+            {% else %}
+            .
+            {% endif %}
+            Contacte a soporte para coordinar el pago.
+        </div>
+        {% elif planes_upgrade %}
+        <p class="text-muted">
+            El nuevo plan se activa al instante. Tiene {{ upgrade_gracia_dias }} días para pagar;
+            si no se registra el cobro, el acceso se suspende y vuelve al plan anterior.
+        </p>
+        <form method="post" action="{{ url_for('admin_empresa_solicitar_upgrade', empresa_id=empresa.id) }}" class="row g-3 align-items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-8">
+                <label for="plan_nuevo" class="form-label">Plan superior</label>
+                <select class="form-select" id="plan_nuevo" name="plan_nuevo" required>
+                    {% for clave in planes_upgrade %}
+                    <option value="{{ clave }}">
+                        {{ plan_etiquetas.get(clave, clave) }}
+                        {% if precios_planes and precios_planes.get(clave) %}
+                        — {{ precios_planes[clave].mensual_dop }}/mes
+                        {% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-guardar w-100">
+                    <i class="fas fa-bolt me-2"></i>Activar upgrade
+                </button>
+            </div>
+        </form>
+        {% else %}
+        <p class="text-muted mb-0">Ya tiene el plan más alto disponible en línea.</p>
+        {% endif %}
+        {% elif empresa and empresa.get('es_demo') and not es_dueno_software %}
+        <hr class="my-4">
+        <div class="alert alert-secondary mb-0">
+            <i class="fas fa-flask me-2"></i>
+            Si su demo ya venció, use
+            <a href="{{ url_for('contratar_plan') }}">Contratar plan</a>
+            para reactivar el consultorio con los mismos datos.
+            Si aún está en prueba, soporte puede extender el demo desde el panel dueño.
+        </div>
+        {% endif %}
         {% if es_dueno_software and empresa %}
         <hr class="my-4">
         <h2 class="h5">Contraseña del administrador</h2>
@@ -435,7 +443,11 @@
         const nombre = esMedico ? 'Cédula' : 'RNC';
 
         if (documentoLabel) documentoLabel.textContent = nombre;
-        documento.minLength = 9;
+        if (documento.required) {
+            documento.minLength = 9;
+        } else {
+            documento.removeAttribute('minlength');
+        }
         documento.maxLength = longitudMax;
         documento.setAttribute('maxlength', String(longitudMax));
         documento.pattern = esMedico ? '[0-9]{9}|[0-9]{11}' : '[0-9]{9}';
