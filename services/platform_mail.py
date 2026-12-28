@@ -109,7 +109,8 @@ def plataforma_correo_configurado():
 def _mensaje_smtp(mensaje, cfg, destinatario, reply_to):
     nombre = cfg['nombre_remitente']
     origen = f'{nombre} <{cfg["remitente"]}>' if nombre else cfg['remitente']
-    mensaje['Subject'] = mensaje.get('Subject') or ''
+    if mensaje['Subject'] is None:
+        mensaje['Subject'] = ''
     mensaje['From'] = origen
     mensaje['To'] = destinatario
     if reply_to:
@@ -315,11 +316,15 @@ def enviar_correo_plataforma(
             'ZOHO_SMTP_PASSWORD. El SMTP directo suele quedar bloqueado.'
         )
 
-    mensaje = _build_email_message(
-        destinatario, asunto, html, cfg,
-        adjuntos=adjuntos, reply_to=reply_to, texto=texto,
-        nombre_reply=nombre_reply,
-    )
+    try:
+        mensaje = _build_email_message(
+            destinatario, asunto, html, cfg,
+            adjuntos=adjuntos, reply_to=reply_to, texto=texto,
+            nombre_reply=nombre_reply,
+        )
+    except Exception as error:
+        logger.error('No se pudo armar el correo de plataforma: %s', error, exc_info=True)
+        return False, 'No se pudo preparar el correo.'
     ultimo_error = None
     for host, puerto, ssl_directo in _smtp_attempts(cfg['host'], cfg['port']):
         try:

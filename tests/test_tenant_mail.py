@@ -68,3 +68,21 @@ class TenantMailTests(unittest.TestCase):
             )
         self.assertTrue(ok)
         plataforma.assert_called_once()
+
+    def test_platform_smtp_message_keeps_existing_subject(self):
+        from services.platform_mail import _build_email_message
+
+        mensaje = _build_email_message(
+            'dra@example.com',
+            'Su contraseña temporal de ClinicRD',
+            '<p>Hola</p>',
+            {
+                'remitente': 'soporte@clinicrd.com',
+                'nombre_remitente': 'Soporte ClinicRD',
+            },
+            texto='Hola',
+            reply_to='soporte@clinicrd.com',
+            nombre_reply='Soporte ClinicRD',
+        )
+        self.assertEqual(mensaje['Subject'], 'Su contraseña temporal de ClinicRD')
+        self.assertEqual(mensaje['To'], 'dra@example.com')

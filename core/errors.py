@@ -31,6 +31,13 @@ def not_found(error):
 
 
 def internal_error(error):
+    logger.error(
+        'Error interno en %s %s: %s',
+        request.method,
+        request.path,
+        error,
+        exc_info=True,
+    )
     if request.path.startswith('/api/') or request.is_json:
         return jsonify({
             'error': True,
