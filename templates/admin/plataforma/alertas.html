@@ -42,7 +42,9 @@
                         <td>{{ empresa.licencias_usadas }}/{{ empresa.licencias_totales }}</td>
                         <td>{{ empresa.fecha_fin }}</td>
                         <td>
-                            {% if empresa.dias_restantes < 0 %}
+                            {% if empresa.en_gracia %}
+                            <span class="badge text-bg-warning">Gracia {{ empresa.dias_gracia }}d hábiles</span>
+                            {% elif empresa.dias_restantes < 0 %}
                             <span class="badge text-bg-danger">Vencida {{ empresa.dias_restantes|abs }}d</span>
                             {% elif empresa.dias_restantes <= 7 %}
                             <span class="badge text-bg-danger">{{ empresa.dias_restantes }}d</span>

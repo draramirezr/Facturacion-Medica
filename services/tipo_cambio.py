@@ -38,8 +38,12 @@ def formato_usd(valor):
     return f'US$ {cantidad:,.2f}'
 
 
+def _redondear_peso(valor):
+    return Decimal(valor).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+
+
 def formato_dop(valor):
-    return f'RD$ {_cuantizar(valor):,.2f}'
+    return f'RD$ {_redondear_peso(valor):,}'
 
 
 def _leer_bcrd():
@@ -143,7 +147,7 @@ def monto_dop(dolares, tasa=None):
         tasa = obtener_tasa_compra()
     if not tasa:
         return None
-    return _cuantizar(Decimal(dolares) * tasa['compra'])
+    return _redondear_peso(Decimal(dolares) * tasa['compra'])
 
 
 def monto_plan_dop(plan, meses=1, tasa=None):

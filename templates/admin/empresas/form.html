@@ -243,7 +243,11 @@
                     <input type="date" class="form-control" id="fecha_fin" name="fecha_fin" 
                            value="{{ empresa['fecha_fin'] if empresa and empresa['fecha_fin'] else '' }}" 
                            required {% if not puede_editar_suscripcion %}readonly tabindex="-1"{% endif %}>
-                    <small class="text-muted">Al vencer, el estado cambiará a "Suspendido" automáticamente</small>
+                    {% if empresa and empresa.get('es_demo') %}
+                    <small class="text-muted">Al vencer el demo, el acceso se cierra.</small>
+                    {% else %}
+                    <small class="text-muted">Al vencer, hay 7 días hábiles más de acceso. Después el estado cambia a "Suspendido".</small>
+                    {% endif %}
                 </div>
             </div>
             
@@ -361,7 +365,8 @@
                     {% endif %}
                     <small class="text-muted">
                         ⚠️ Suspender/Inactivar bloqueará el acceso a todos los usuarios.
-                        Para reactivar una suscripción vencida, ponga una fecha de fin
+                        Tras el vencimiento hay 7 días hábiles de acceso.
+                        Para reactivar una suscripción ya bloqueada, ponga una fecha de fin
                         vigente y cambie el estado a Activo.
                     </small>
                 </div>
@@ -648,6 +653,21 @@
     const alerta = document.getElementById('alertaVencimiento');
 
     if (alerta) {
+        {% if gracia_plan and gracia_plan.en_gracia %}
+        alerta.className = 'alert alert-warning';
+        alerta.innerHTML = `
+            <strong><i class="fas fa-hourglass-half me-2"></i>PLAN EN PERÍODO DE GRACIA</strong><br>
+            El plan ya venció. El acceso sigue hasta el {{ gracia_plan.fecha_limite }}
+            ({{ gracia_plan.dias_habiles }} día(s) hábil(es) restante(s)).
+        `;
+        {% elif gracia_plan and gracia_plan.bloqueado %}
+        alerta.className = 'alert alert-danger';
+        alerta.innerHTML = `
+            <strong><i class="fas fa-exclamation-triangle me-2"></i>SUSCRIPCIÓN VENCIDA</strong><br>
+            La suscripción venció y ya terminaron los 7 días hábiles de gracia.
+            El sistema suspende esta empresa.
+        `;
+        {% else %}
         if (diasRestantes < 0) {
             alerta.className = 'alert alert-danger';
             alerta.innerHTML = `
@@ -674,6 +694,7 @@
                 ${diasRestantes} días restantes hasta el vencimiento.
             `;
         }
+        {% endif %}
     }
     {% endif %}
 })();

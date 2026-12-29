@@ -32,7 +32,7 @@ from services.platform import (
     PLAN_LICENCIAS, asegurar_tablas_plataforma, registrar_vista_pagina,
 )
 from services.subscriptions import (
-    check_license_available, verificar_suscripciones_vencidas,
+    check_license_available, plan_debe_bloquearse, verificar_suscripciones_vencidas,
 )
 
 logger = logging.getLogger(__name__)
@@ -97,9 +97,7 @@ def login():
                 marcar_demo_vencido_si_corresponde(user_data.get('tenant_id'))
             elif not es_dueno:
                 fecha_fin = user_data.get('empresa_fecha_fin')
-                if isinstance(fecha_fin, str):
-                    fecha_fin = datetime.strptime(fecha_fin, '%Y-%m-%d').date()
-                if fecha_fin and fecha_fin < date.today():
+                if plan_debe_bloquearse(fecha_fin):
                     execute_update(
                         "UPDATE empresas SET estado='suspendido' "
                         "WHERE id=%s AND estado='activo'",

@@ -1,12 +1,14 @@
 """Consultas y mantenimiento de suscripciones y licencias de empresa."""
 
 import logging
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from core.database import execute_query, execute_update
 from core.tenant import get_current_tenant_id
 
 logger = logging.getLogger(__name__)
+
+DIAS_GRACIA_PLAN = 7
 
 
 def _medicos_que_cuentan_licencia_sql():
@@ -137,6 +139,75 @@ def get_empresa_info(tenant_id=None):
     return execute_query('SELECT * FROM empresas WHERE id=%s', (tenant_id,))
 
 
+def _hoy():
+    return date.today()
+
+
+def _como_fecha(valor):
+    if valor is None or valor == '':
+        return None
+    if isinstance(valor, datetime):
+        return valor.date()
+    if isinstance(valor, date):
+        return valor
+    try:
+        return datetime.strptime(str(valor)[:10], '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
+def es_dia_habil(fecha):
+    fecha = _como_fecha(fecha)
+    return bool(fecha and fecha.weekday() < 5)
+
+
+def sumar_dias_habiles(fecha, dias):
+    """Avanza ``dias`` días hábiles después de ``fecha``. Sábado y domingo no cuentan."""
+    actual = _como_fecha(fecha)
+    if not actual:
+        return None
+    restantes = int(dias)
+    while restantes > 0:
+        actual += timedelta(days=1)
+        if es_dia_habil(actual):
+            restantes -= 1
+    return actual
+
+
+def fecha_limite_acceso_plan(fecha_fin):
+    """Último día de acceso: la fecha de fin más 7 días hábiles."""
+    return sumar_dias_habiles(fecha_fin, DIAS_GRACIA_PLAN)
+
+
+def dias_habiles_gracia_restantes(fecha_fin, hoy=None):
+    fecha_fin = _como_fecha(fecha_fin)
+    hoy = _como_fecha(hoy) or date.today()
+    limite = fecha_limite_acceso_plan(fecha_fin)
+    if not fecha_fin or not limite or hoy <= fecha_fin or hoy > limite:
+        return 0
+    restantes = 0
+    actual = hoy
+    while actual <= limite:
+        if es_dia_habil(actual):
+            restantes += 1
+        actual += timedelta(days=1)
+    return restantes
+
+
+def plan_en_gracia(fecha_fin, hoy=None):
+    fecha_fin = _como_fecha(fecha_fin)
+    hoy = _como_fecha(hoy) or date.today()
+    limite = fecha_limite_acceso_plan(fecha_fin)
+    return bool(fecha_fin and limite and fecha_fin < hoy <= limite)
+
+
+def plan_debe_bloquearse(fecha_fin, hoy=None):
+    fecha_fin = _como_fecha(fecha_fin)
+    hoy = _como_fecha(hoy) or date.today()
+    limite = fecha_limite_acceso_plan(fecha_fin)
+    return bool(fecha_fin and limite and hoy > limite)
+
+
 def inactivar_demos_vencidos():
     """El demo de 7 días se apaga solo al vencer."""
     try:
@@ -166,13 +237,45 @@ def verificar_suscripciones_vencidas():
         from services.plan_upgrades import vencer_upgrades_sin_pago
 
         vencer_upgrades_sin_pago()
-        return execute_update(
+        hoy = _hoy()
+        empresas = execute_query(
             """
-            UPDATE empresas SET estado='suspendido'
-            WHERE fecha_fin<CURDATE() AND estado='activo'
-              AND IFNULL(es_demo, 0)=0
-            """
-        ) or 0
+            SELECT id, fecha_fin, estado
+            FROM empresas
+            WHERE IFNULL(es_demo, 0)=0
+              AND fecha_fin IS NOT NULL
+              AND estado IN ('activo', 'suspendido')
+            """,
+            fetch='all',
+        ) or []
+        suspendidas = 0
+        for empresa in empresas:
+            fecha_fin = _como_fecha(empresa.get('fecha_fin'))
+            if not fecha_fin:
+                continue
+            estado = (empresa.get('estado') or '').strip().lower()
+            if estado == 'activo' and plan_debe_bloquearse(fecha_fin, hoy):
+                execute_update(
+                    """
+                    UPDATE empresas SET estado='suspendido'
+                    WHERE id=%s AND estado='activo' AND IFNULL(es_demo, 0)=0
+                    """,
+                    (empresa['id'],),
+                )
+                suspendidas += 1
+            elif (
+                estado == 'suspendido'
+                and fecha_fin < hoy
+                and not plan_debe_bloquearse(fecha_fin, hoy)
+            ):
+                execute_update(
+                    """
+                    UPDATE empresas SET estado='activo'
+                    WHERE id=%s AND estado='suspendido' AND IFNULL(es_demo, 0)=0
+                    """,
+                    (empresa['id'],),
+                )
+        return suspendidas
     except Exception as error:
         logger.error('Error verificando suscripciones: %s', error)
         return 0
@@ -184,10 +287,17 @@ def get_dias_restantes_suscripcion(tenant_id=None):
         return 0, 'error', 'Empresa no encontrada'
     if not empresa.get('fecha_fin'):
         return 9999, 'sin_fecha', 'Sin fecha de vencimiento'
-    fecha_fin = empresa['fecha_fin']
-    if isinstance(fecha_fin, str):
-        fecha_fin = datetime.strptime(fecha_fin, '%Y-%m-%d').date()
+    fecha_fin = _como_fecha(empresa['fecha_fin'])
+    if not fecha_fin:
+        return 9999, 'sin_fecha', 'Sin fecha de vencimiento'
     dias = (fecha_fin - date.today()).days
+    if plan_en_gracia(fecha_fin):
+        restantes = dias_habiles_gracia_restantes(fecha_fin)
+        return (
+            dias,
+            'gracia',
+            f'Plan vencido. Quedan {restantes} día(s) hábil(es) de acceso',
+        )
     if dias < 0:
         return dias, 'vencida', f'Suscripción vencida hace {abs(dias)} días'
     if dias <= 7:

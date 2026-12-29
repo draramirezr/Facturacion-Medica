@@ -40,7 +40,11 @@ from services.platform import PLAN_LICENCIAS
 MAX_LICENCIAS_ADICIONALES = 20
 from services.tipo_cambio import catalogo_precios
 from services.subscriptions import (
+    dias_habiles_gracia_restantes,
+    fecha_limite_acceso_plan,
     inactivar_demos_vencidos,
+    plan_debe_bloquearse,
+    plan_en_gracia,
     verificar_suscripciones_vencidas,
 )
 from services.tenant_cleanup import (
@@ -185,6 +189,14 @@ def _decorate_subscription(empresa):
             values = ('demo_vencido', 'DEMO VENCIDO', 'danger', 'ban')
         elif empresa.get('es_demo'):
             values = ('demo', f'DEMO {dias}d', 'info', 'flask')
+        elif plan_en_gracia(fecha_fin):
+            restantes = dias_habiles_gracia_restantes(fecha_fin)
+            values = (
+                'gracia',
+                f'GRACIA {restantes}d hábiles',
+                'warning',
+                'hourglass-half',
+            )
         elif dias < 0:
             values = ('vencida', 'VENCIDA', 'danger', 'exclamation-circle')
         elif dias <= 7:
@@ -215,6 +227,21 @@ def _fecha_iso(value):
     if hasattr(value, 'strftime'):
         return value.strftime('%Y-%m-%d')
     return str(value)[:10]
+
+
+def _gracia_plan_empresa(empresa):
+    if not empresa or empresa.get('es_demo') or not empresa.get('fecha_fin'):
+        return None
+    fecha_fin = empresa.get('fecha_fin')
+    limite = fecha_limite_acceso_plan(fecha_fin)
+    if not limite:
+        return None
+    return {
+        'en_gracia': plan_en_gracia(fecha_fin),
+        'bloqueado': plan_debe_bloquearse(fecha_fin),
+        'dias_habiles': dias_habiles_gracia_restantes(fecha_fin),
+        'fecha_limite': limite.strftime('%d/%m/%Y'),
+    }
 
 
 def _texto_formulario(value):
@@ -379,19 +406,19 @@ def _validate_company(values, editing=False, empresa=None):
         if (
             editing
             and usuario_es_dueno_software(current_user)
-            and end < date.today()
+            and plan_debe_bloquearse(end)
             and values['estado'] == 'activo'
         ):
             values['estado'] = 'suspendido'
             flash(
-                'La fecha de fin ya venció. El estado se cambió a '
-                '"suspendido" automáticamente.',
+                'La fecha de fin y los 7 días hábiles de gracia ya pasaron. '
+                'El estado se cambió a "suspendido" automáticamente.',
                 'warning',
             )
         elif (
             editing
             and usuario_es_dueno_software(current_user)
-            and end >= date.today()
+            and not plan_debe_bloquearse(end)
             and values['estado'] == 'suspendido'
             and fecha_fin_previa
             and fecha_fin_previa < date.today()
@@ -405,7 +432,7 @@ def _validate_company(values, editing=False, empresa=None):
         elif (
             editing
             and usuario_es_dueno_software(current_user)
-            and end >= date.today()
+            and not plan_debe_bloquearse(end)
             and values['estado'] == 'suspendido'
         ):
             flash(
@@ -534,6 +561,7 @@ def admin_empresas_editar(empresa_id):
             plan_etiquetas=PLAN_ETIQUETAS,
             precios_planes=precios,
             upgrade_gracia_dias=UPGRADE_GRACIA_DIAS,
+            gracia_plan=_gracia_plan_empresa(empresa),
         )
     values = _company_form_values()
     values = _conservar_suscripcion_si_no_es_dueno(values, empresa)

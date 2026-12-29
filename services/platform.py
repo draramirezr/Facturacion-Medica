@@ -130,7 +130,12 @@ def asegurar_tablas_plataforma():
 
 def alertas_licencias(limite=20):
     """Empresas vencidas o que vencen en 30 días."""
-    return execute_query(
+    from services.subscriptions import (
+        dias_habiles_gracia_restantes,
+        plan_en_gracia,
+    )
+
+    alertas = execute_query(
         '''
         SELECT e.id, e.nombre, e.email, e.plan, e.estado, e.fecha_fin,
                e.licencias_totales, e.licencias_usadas, e.es_demo,
@@ -144,6 +149,17 @@ def alertas_licencias(limite=20):
         (limite,),
         fetch='all',
     ) or []
+    for empresa in alertas:
+        en_gracia = (
+            not empresa.get('es_demo')
+            and plan_en_gracia(empresa.get('fecha_fin'))
+        )
+        empresa['en_gracia'] = en_gracia
+        empresa['dias_gracia'] = (
+            dias_habiles_gracia_restantes(empresa.get('fecha_fin'))
+            if en_gracia else 0
+        )
+    return alertas
 
 
 def contar_solicitudes_pendientes():

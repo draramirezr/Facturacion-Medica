@@ -122,7 +122,9 @@
                         <small>{{ empresa.plan|title }}{% if empresa.es_demo %} · Demo{% endif %} · {{ empresa.fecha_fin }}</small>
                     </div>
                     <div class="pd-monto">
-                        {% if empresa.dias_restantes < 0 %}
+                        {% if empresa.en_gracia %}
+                        Gracia
+                        {% elif empresa.dias_restantes < 0 %}
                         Vencida
                         {% else %}
                         {{ empresa.dias_restantes }}d
