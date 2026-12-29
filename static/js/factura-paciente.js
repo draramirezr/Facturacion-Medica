@@ -19,6 +19,7 @@
     const bloqueReferencia = document.getElementById('fpReferencia');
     const bloqueCredito = document.getElementById('fpCreditoFiscal');
     const bloquePago = document.getElementById('fpPago');
+    const cobrarAhora = document.getElementById('fpCobrarAhora');
     const bloqueComprobante = document.getElementById('fpComprobante');
     const datosSeguro = document.getElementById('fpSeguroDatos');
     const resumenSeguro = document.getElementById('fpResumenSeguro');
@@ -103,10 +104,19 @@
 
         // Si el seguro cubre todo, no hay factura ni cobro al paciente.
         const sinPago = haySeguro && pagaPaciente <= 0;
-        bloquePago.hidden = sinPago;
+        const cobra = Boolean(cobrarAhora && cobrarAhora.checked);
+        bloquePago.hidden = sinPago || !cobra;
         bloqueComprobante.hidden = sinPago;
         sinCobro.hidden = !sinPago;
-        botonEmitir.querySelector('span').textContent = sinPago ? 'Registrar para la ARS' : 'Emitir y cobrar';
+        if (cobrarAhora) {
+            cobrarAhora.disabled = sinPago;
+        }
+        if (recibido) {
+            recibido.required = cobra && !sinPago && metodo.value === 'Efectivo';
+        }
+        botonEmitir.querySelector('span').textContent = sinPago
+            ? 'Registrar para la ARS'
+            : (cobra ? 'Emitir y cobrar' : 'Emitir factura');
 
         const esEfectivo = metodo.value === 'Efectivo';
         const pagado = numero(recibido.value);
@@ -231,6 +241,9 @@
         recalcular();
     }
     metodo.addEventListener('change', ajustarPago);
+    if (cobrarAhora) {
+        cobrarAhora.addEventListener('change', recalcular);
+    }
 
     form.querySelectorAll('[name="tipo_comprobante"]').forEach((radio) => {
         radio.addEventListener('change', () => {

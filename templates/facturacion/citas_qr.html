@@ -3,10 +3,85 @@
 {% block robots %}noindex, nofollow{% endblock %}
 {% block content %}
 <style nonce="{{ csp_nonce }}">
-    .qr-print { max-width: 720px; margin: 0 auto; }
-    .qr-card { padding: 1rem; border: 1px solid var(--ars-shell-border); border-radius: 14px; background: #fff; }
+    .qr-print { max-width: 860px; margin: 0 auto; }
+    .qr-card { padding: 1.15rem 1.25rem; border: 1px solid var(--ars-shell-border); border-radius: 14px; background: #fff; }
     .qr-poster { text-align: center; padding: 1.2rem; }
     .qr-poster img { width: 220px; height: 220px; }
+    .qr-horario-nota { margin: 1rem 0 .55rem; color: #526071; }
+    .qr-dias { display: grid; gap: .55rem; margin-bottom: 1rem; }
+    .qr-dia {
+        display: grid;
+        grid-template-columns: minmax(132px, 160px) 1fr;
+        gap: .65rem;
+        align-items: center;
+        padding: .55rem .7rem;
+        border: 1px solid var(--ars-shell-border, #dbe4ea);
+        border-radius: 12px;
+        background: #f8fbfc;
+    }
+    .qr-dia.is-off { opacity: .62; }
+    .qr-dia-check { display: flex; align-items: center; gap: .45rem; margin: 0; font-weight: 600; }
+    .qr-dia-horas { display: grid; grid-template-columns: 1fr auto 1fr; gap: .45rem; align-items: center; }
+    .qr-dia-horas span { color: #64748b; font-size: .9rem; }
+    .qr-resumen { max-width: 640px; margin: .35rem auto 0; color: #526071; font-size: .92rem; }
+    .qr-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: .65rem;
+    }
+    .qr-actions form { display: contents; }
+    .ars-app-body .ars-content .qr-poster .qr-actions button.btn[type="button"],
+    .ars-app-body .ars-content .qr-poster .qr-actions button.btn[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-eliminar):not(.btn-accion-editar):not(.btn-accion-ver),
+    .qr-actions .btn {
+        flex: 0 0 148px !important;
+        width: 148px !important;
+        min-width: 148px !important;
+        max-width: 148px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        margin: 0 !important;
+        padding: .45rem .7rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        box-sizing: border-box !important;
+        white-space: nowrap !important;
+        border-radius: 10px !important;
+        font-size: .92rem !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+    }
+    .ars-app-body .ars-content #copiar-horario-qr {
+        width: auto !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        height: 42px !important;
+        min-height: 42px !important;
+        margin: 0 !important;
+        padding: .45rem .9rem !important;
+        white-space: nowrap !important;
+    }
+    .ars-app-body .ars-content .qr-actions .btn-outline-danger,
+    .qr-actions .btn-outline-danger {
+        border: 1px solid #dc2626 !important;
+        background: #fff !important;
+        color: #b91c1c !important;
+    }
+    .ars-app-body .ars-content .qr-actions .btn-outline-danger:hover,
+    .qr-actions .btn-outline-danger:hover {
+        background: #dc2626 !important;
+        color: #fff !important;
+    }
+    @media (max-width: 640px) {
+        .qr-dia { grid-template-columns: 1fr; }
+        .qr-actions .btn,
+        .ars-app-body .ars-content .qr-poster .qr-actions button.btn[type="button"],
+        .ars-app-body .ars-content .qr-poster .qr-actions button.btn[type="submit"] {
+            flex-basis: 148px !important;
+        }
+    }
     @media print {
         .no-print { display: none !important; }
         .qr-poster { border: 0; }
@@ -25,7 +100,7 @@
     {% endif %}
     <section class="qr-card mb-4 no-print">
         <h2 class="h5">Nuevo cartel</h2>
-        <form method="POST">
+        <form method="POST" id="form-qr">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <label class="form-label" for="nombre">Nombre del cartel</label>
             <input class="form-control mb-2" id="nombre" name="nombre" maxlength="150" required placeholder="Recepción · {{ empresa_nombre }}">
@@ -38,27 +113,29 @@
                 {% endfor %}
             </select>
             {% endif %}
-            <div class="row g-2">
-                <div class="col-md-4">
-                    <label class="form-label" for="hora_inicio">Desde</label>
-                    <input class="form-control" type="time" id="hora_inicio" name="hora_inicio" value="08:00">
-                </div>
-                <div class="col-md-4">
-                    <label class="form-label" for="hora_fin">Hasta</label>
-                    <input class="form-control" type="time" id="hora_fin" name="hora_fin" value="18:00">
-                </div>
+            <div class="row g-2 align-items-end">
                 <div class="col-md-4">
                     <label class="form-label" for="duracion_minutos">Minutos por cita</label>
                     <input class="form-control" type="number" id="duracion_minutos" name="duracion_minutos" value="30" min="15" max="120">
                 </div>
+                <div class="col-md-8">
+                    <button class="btn btn-outline-secondary" type="button" id="copiar-horario-qr">Copiar horario a los demás días</button>
+                </div>
             </div>
-            <p class="form-label mt-3 mb-1">Días</p>
-            <div class="d-flex flex-wrap gap-2 mb-3">
-                {% for valor, etiqueta in [('1','Lun'),('2','Mar'),('3','Mié'),('4','Jue'),('5','Vie'),('6','Sáb'),('7','Dom')] %}
-                <label class="form-check">
-                    <input class="form-check-input" type="checkbox" name="dias" value="{{ valor }}" {% if valor != '7' %}checked{% endif %}>
-                    {{ etiqueta }}
-                </label>
+            <p class="qr-horario-nota mb-2">Marque los días de atención. Cada día puede tener un horario distinto.</p>
+            <div class="qr-dias">
+                {% for valor, etiqueta in dias_qr %}
+                <div class="qr-dia{% if valor == 7 %} is-off{% endif %}" data-dia="{{ valor }}">
+                    <label class="qr-dia-check">
+                        <input class="form-check-input qr-dia-activo" type="checkbox" name="dias" value="{{ valor }}" {% if valor != 7 %}checked{% endif %}>
+                        {{ etiqueta }}
+                    </label>
+                    <div class="qr-dia-horas">
+                        <input class="form-control" type="time" name="hora_inicio_{{ valor }}" value="08:00" aria-label="Desde {{ etiqueta }}" {% if valor == 7 %}disabled{% endif %}>
+                        <span>a</span>
+                        <input class="form-control" type="time" name="hora_fin_{{ valor }}" value="18:00" aria-label="Hasta {{ etiqueta }}" {% if valor == 7 %}disabled{% endif %}>
+                    </div>
+                </div>
                 {% endfor %}
             </div>
             <button class="btn btn-primary" type="submit">Generar QR</button>
@@ -68,12 +145,15 @@
     <article class="qr-card mb-3 qr-poster">
         <h2 class="h4">{{ empresa_nombre }}</h2>
         <p class="mb-1">{{ enlace['nombre'] }}</p>
-        <p class="text-muted">{% if enlace['medico_nombre'] %}Dr(a). {{ enlace['medico_nombre'] }}{% else %}Elija médico y horario{% endif %}</p>
+        <p class="text-muted mb-1">{% if enlace['medico_nombre'] %}Dr(a). {{ enlace['medico_nombre'] }}{% else %}Elija médico y horario{% endif %}</p>
+        {% if enlace.get('horario_resumen') %}
+        <p class="qr-resumen">{{ enlace['horario_resumen'] }}</p>
+        {% endif %}
         <img src="{{ url_for('facturacion_citas_qr_imagen', enlace_id=enlace['id']) }}" alt="Código QR para agendar">
         <p class="mt-2 mb-0">Escanee para agendar su cita</p>
-        <div class="screen-actions justify-content-center mt-3 no-print">
+        <div class="qr-actions mt-3 no-print">
             <button class="btn btn-outline-primary" type="button" data-csp-print>Imprimir</button>
-            <form method="POST" class="d-inline">
+            <form method="POST">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="enlace_id" value="{{ enlace['id'] }}">
                 <button class="btn btn-outline-secondary" type="submit" name="accion" value="regenerar">Regenerar</button>
@@ -83,4 +163,41 @@
     </article>
     {% endfor %}
 </div>
+<script nonce="{{ csp_nonce }}">
+(function () {
+    function filaDia(casilla) {
+        return casilla.closest('.qr-dia');
+    }
+    function sincronizarDia(casilla) {
+        var fila = filaDia(casilla);
+        if (!fila) return;
+        fila.classList.toggle('is-off', !casilla.checked);
+        fila.querySelectorAll('input[type="time"]').forEach(function (campo) {
+            campo.disabled = !casilla.checked;
+        });
+    }
+    document.querySelectorAll('.qr-dia-activo').forEach(function (casilla) {
+        sincronizarDia(casilla);
+        casilla.addEventListener('change', function () { sincronizarDia(casilla); });
+    });
+    var copiar = document.getElementById('copiar-horario-qr');
+    if (copiar) {
+        copiar.addEventListener('click', function () {
+            var marcados = Array.prototype.filter.call(
+                document.querySelectorAll('.qr-dia-activo'),
+                function (casilla) { return casilla.checked; }
+            );
+            if (!marcados.length) return;
+            var origen = filaDia(marcados[0]);
+            var inicio = origen.querySelector('input[name^="hora_inicio_"]').value;
+            var fin = origen.querySelector('input[name^="hora_fin_"]').value;
+            marcados.slice(1).forEach(function (casilla) {
+                var fila = filaDia(casilla);
+                fila.querySelector('input[name^="hora_inicio_"]').value = inicio;
+                fila.querySelector('input[name^="hora_fin_"]').value = fin;
+            });
+        });
+    }
+})();
+</script>
 {% endblock %}

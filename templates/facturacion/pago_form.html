@@ -79,13 +79,80 @@
         background: {{ tema.primary }}08;
         border: 2px solid {{ tema.primary }}30;
         border-radius: 10px;
-        padding: 1rem;
-        margin-bottom: 1rem;
+        padding: 0.85rem 1rem;
+        margin-bottom: 0.75rem;
     }
 
     .factura-item.selected {
         border-color: {{ tema.primary }};
         background: {{ tema.primary }}15;
+    }
+
+    .factura-cabecera {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .factura-cabecera .form-check {
+        margin: 0;
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+
+    .factura-cabecera .form-check-label {
+        overflow-wrap: anywhere;
+    }
+
+    .factura-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        flex: 0 0 auto;
+        border: 0;
+        background: transparent;
+        color: var(--text-dark);
+        padding: 0.15rem 0;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    @media (max-width: 640px) {
+        .factura-cabecera {
+            flex-wrap: wrap;
+        }
+
+        .factura-toggle {
+            margin-left: 1.7rem;
+        }
+    }
+
+    .factura-toggle i {
+        transition: transform 0.2s ease;
+    }
+
+    .factura-item:not(.contraida) .factura-toggle i {
+        transform: rotate(180deg);
+    }
+
+    .factura-item.contraida .factura-detalle {
+        display: none;
+    }
+
+    .factura-detalle {
+        margin-top: 0.75rem;
+    }
+
+    .facturas-acciones {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 0.65rem;
+    }
+
+    .facturas-acciones .btn {
+        padding: 0.25rem 0.7rem;
+        font-size: 0.85rem;
     }
 
     .monto-disponible {
@@ -224,55 +291,77 @@
                     <p class="text-muted mb-0">No hay facturas pendientes para esta ARS.</p>
                     {% elif facturas_list %}
                     <p class="text-muted">
-                        Facturas sin pago de esta ARS. Marque una o varias para registrar el cobro.
+                        Facturas sin pago de esta ARS. Marque una o varias para registrar el cobro. Cada factura se puede contraer.
                     </p>
+                    {% if facturas_list|length > 1 %}
+                    <div class="facturas-acciones">
+                        <button type="button" class="btn btn-outline-secondary" id="toggleFacturasLista" data-csp-click="alternarTodasFacturas">
+                            Contraer todas
+                        </button>
+                    </div>
+                    {% endif %}
                     {% endif %}
                     <div id="facturas-container">
                         {% for factura in facturas_list %}
                         {% set factura_key = factura['id']|string %}
                         {% set monto_aplicado = lineas_pago.get(factura_key) %}
                         {% set preseleccionada = factura_id and factura_id|int == factura['id'] %}
+                        {% set abierta = monto_aplicado or preseleccionada %}
                         {% set monto_disponible = factura['total'] - factura['monto_pagado'] %}
-                        <div class="factura-item {{ 'selected' if monto_aplicado or preseleccionada }}">
-                            <div class="form-check mb-2">
-                                <input class="form-check-input factura-checkbox"
-                                       type="checkbox"
-                                       id="factura_{{ factura['id'] }}"
-                                       value="{{ factura['id'] }}"
-                                       {% if monto_aplicado or preseleccionada %}checked{% endif %}
-                                       data-csp-change="toggleFactura"
-                                       data-csp-args='[{{ factura["id"] }}]'>
-                                <label class="form-check-label fi-pago-form-inline-2" for="factura_{{ factura['id'] }}">
-                                    <strong>{{ factura['numero_factura'] }}</strong>
-                                    ({{ factura['nombre_ars'] or 'Sin ARS' }})
-                                    {% if factura['fecha_emision'] %}
-                                    · {{ factura['fecha_emision'].strftime('%d/%m/%Y') if factura['fecha_emision'].strftime is defined else factura['fecha_emision'] }}
-                                    {% endif %}
-                                </label>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <small class="monto-disponible">
-                                        Total: ${{ "{:,.2f}".format(factura['total'] or 0) }} |
-                                        Pagado: ${{ "{:,.2f}".format(factura['monto_pagado'] or 0) }} |
-                                        Disponible: <strong>${{ "{:,.2f}".format(monto_disponible or 0) }}</strong>
-                                    </small>
+                        <div class="factura-item {{ 'selected' if abierta }} {{ '' if abierta else 'contraida' }}">
+                            <div class="factura-cabecera">
+                                <div class="form-check">
+                                    <input class="form-check-input factura-checkbox"
+                                           type="checkbox"
+                                           id="factura_{{ factura['id'] }}"
+                                           value="{{ factura['id'] }}"
+                                           {% if abierta %}checked{% endif %}
+                                           data-csp-change="toggleFactura"
+                                           data-csp-args='[{{ factura["id"] }}]'>
+                                    <label class="form-check-label fi-pago-form-inline-2" for="factura_{{ factura['id'] }}">
+                                        <strong>{{ factura['numero_factura'] }}</strong>
+                                        ({{ factura['nombre_ars'] or 'Sin ARS' }})
+                                        {% if factura['fecha_emision'] %}
+                                        · {{ factura['fecha_emision'].strftime('%d/%m/%Y') if factura['fecha_emision'].strftime is defined else factura['fecha_emision'] }}
+                                        {% endif %}
+                                    </label>
                                 </div>
-                                <div class="col-md-6">
-                                    <input type="number"
-                                           class="form-control form-control-sm monto-input"
-                                           id="monto_{{ factura['id'] }}"
-                                           name="montos[]"
-                                           data-factura-id="{{ factura['id'] }}"
-                                           data-max="{{ monto_disponible }}"
-                                           step="0.01"
-                                           min="0.01"
-                                           max="{{ monto_disponible }}"
-                                           value="{{ monto_aplicado if monto_aplicado else (monto_disponible if preseleccionada else '') }}"
-                                           placeholder="0.00"
-                                           {% if not monto_aplicado and not preseleccionada %}disabled{% endif %}
-                                           data-csp-change="calcularTotal">
-                                    <input type="hidden" name="facturas_ids[]" id="factura_id_{{ factura['id'] }}" value="{{ factura['id'] if monto_aplicado or preseleccionada else '' }}">
+                                <button type="button"
+                                        class="factura-toggle"
+                                        data-csp-click="alternarFacturaDetalle"
+                                        data-csp-args='[{{ factura["id"] }}]'
+                                        aria-expanded="{{ 'true' if abierta else 'false' }}"
+                                        aria-controls="factura_detalle_{{ factura['id'] }}"
+                                        title="{{ 'Contraer factura' if abierta else 'Expandir factura' }}">
+                                    <span>RD$ {{ "{:,.2f}".format(monto_disponible or 0) }}</span>
+                                    <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <div class="factura-detalle" id="factura_detalle_{{ factura['id'] }}">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <small class="monto-disponible">
+                                            Total: ${{ "{:,.2f}".format(factura['total'] or 0) }} |
+                                            Pagado: ${{ "{:,.2f}".format(factura['monto_pagado'] or 0) }} |
+                                            Disponible: <strong>${{ "{:,.2f}".format(monto_disponible or 0) }}</strong>
+                                        </small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <input type="number"
+                                               class="form-control form-control-sm monto-input"
+                                               id="monto_{{ factura['id'] }}"
+                                               name="montos[]"
+                                               data-factura-id="{{ factura['id'] }}"
+                                               data-max="{{ monto_disponible }}"
+                                               step="0.01"
+                                               min="0.01"
+                                               max="{{ monto_disponible }}"
+                                               value="{{ monto_aplicado if monto_aplicado else (monto_disponible if preseleccionada else '') }}"
+                                               placeholder="0.00"
+                                               {% if not abierta %}disabled{% endif %}
+                                               data-csp-change="calcularTotal">
+                                        <input type="hidden" name="facturas_ids[]" id="factura_id_{{ factura['id'] }}" value="{{ factura['id'] if abierta else '' }}">
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -312,6 +401,52 @@
 </div>
 
 <script nonce="{{ csp_nonce }}">
+function actualizarBotonListaFacturas() {
+    const boton = document.getElementById('toggleFacturasLista');
+    if (!boton) {
+        return;
+    }
+    const hayAbierta = document.querySelector('.factura-item:not(.contraida)');
+    boton.textContent = hayAbierta ? 'Contraer todas' : 'Expandir todas';
+}
+
+function marcarDetalleFactura(facturaId, abierta) {
+    const checkbox = document.getElementById('factura_' + facturaId);
+    if (!checkbox) {
+        return;
+    }
+    const facturaItem = checkbox.closest('.factura-item');
+    const boton = facturaItem.querySelector('.factura-toggle');
+    facturaItem.classList.toggle('contraida', !abierta);
+    if (boton) {
+        boton.setAttribute('aria-expanded', abierta ? 'true' : 'false');
+        boton.title = abierta ? 'Contraer factura' : 'Expandir factura';
+    }
+    actualizarBotonListaFacturas();
+}
+
+function alternarFacturaDetalle(facturaId) {
+    const checkbox = document.getElementById('factura_' + facturaId);
+    if (!checkbox) {
+        return;
+    }
+    const facturaItem = checkbox.closest('.factura-item');
+    marcarDetalleFactura(facturaId, facturaItem.classList.contains('contraida'));
+}
+
+function alternarTodasFacturas() {
+    const items = document.querySelectorAll('.factura-item');
+    const contraer = Array.from(items).some(function(item) {
+        return !item.classList.contains('contraida');
+    });
+    items.forEach(function(item) {
+        const checkbox = item.querySelector('.factura-checkbox');
+        if (checkbox) {
+            marcarDetalleFactura(checkbox.value, !contraer);
+        }
+    });
+}
+
 function toggleFactura(facturaId) {
     const checkbox = document.getElementById('factura_' + facturaId);
     const montoInput = document.getElementById('monto_' + facturaId);
@@ -326,12 +461,14 @@ function toggleFactura(facturaId) {
         // Establecer el monto máximo disponible como valor por defecto
         const maxMonto = parseFloat(montoInput.getAttribute('data-max'));
         montoInput.value = maxMonto.toFixed(2);
+        marcarDetalleFactura(facturaId, true);
     } else {
         montoInput.disabled = true;
         montoInput.required = false;
         montoInput.value = '';
         facturaIdInput.value = '';
         facturaItem.classList.remove('selected');
+        marcarDetalleFactura(facturaId, false);
     }
     calcularTotal();
 }
@@ -362,7 +499,9 @@ document.addEventListener('DOMContentLoaded', function() {
             montoInput.disabled = false;
             montoInput.required = true;
         }
+        marcarDetalleFactura(checkbox.value, true);
     });
+    actualizarBotonListaFacturas();
     calcularTotal();
 
     // Validar montos al enviar

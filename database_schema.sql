@@ -366,6 +366,7 @@ CREATE TABLE IF NOT EXISTS facturas (
     metodo_pago VARCHAR(20) NULL,
     referencia_pago VARCHAR(100) NULL,
     monto_recibido DECIMAL(10, 2) NULL,
+    fecha_cobro DATE NULL,
 
     -- Observaciones
     observaciones TEXT NULL,
@@ -779,6 +780,7 @@ CREATE TABLE IF NOT EXISTS enlaces_cita_qr (
     hora_fin TIME NOT NULL DEFAULT '18:00:00',
     duracion_minutos INT NOT NULL DEFAULT 30,
     dias_semana VARCHAR(20) NOT NULL DEFAULT '1,2,3,4,5,6',
+    horarios_json TEXT NULL,
     activo TINYINT(1) NOT NULL DEFAULT 1,
     created_by INT NULL,
     updated_by INT NULL,
@@ -930,6 +932,8 @@ CREATE TABLE IF NOT EXISTS almacen_articulos (
     numero INT NOT NULL,
     codigo VARCHAR(20) NOT NULL,
     descripcion VARCHAR(200) NOT NULL,
+    grupo VARCHAR(100) NULL,
+    presentacion VARCHAR(80) NULL,
     unidad VARCHAR(30) NOT NULL DEFAULT 'Unidad',
     existencia DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     activo TINYINT(1) NOT NULL DEFAULT 1,

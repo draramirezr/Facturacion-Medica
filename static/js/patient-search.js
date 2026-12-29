@@ -240,6 +240,11 @@
         };
 
         const choose = (patient) => {
+            const destino = component.dataset.abrirHistoria;
+            if (destino && patient.id) {
+                window.location.href = destino.replace('__id__', encodeURIComponent(patient.id));
+                return;
+            }
             input.value = patient.nombre;
             clear.hidden = false;
             closeResults();
@@ -253,6 +258,13 @@
                 empty.className = 'patient-search__empty';
                 empty.textContent = 'No se encontraron pacientes.';
                 results.appendChild(empty);
+                if (component.dataset.crearPaciente) {
+                    const crear = document.createElement('a');
+                    crear.className = 'patient-search__create';
+                    crear.href = component.dataset.crearPaciente;
+                    crear.textContent = 'Crear paciente nuevo';
+                    results.appendChild(crear);
+                }
             } else {
                 matches.forEach((patient, index) => {
                     const option = document.createElement('button');

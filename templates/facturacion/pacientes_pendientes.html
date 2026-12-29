@@ -187,6 +187,31 @@
     }
     .pendiente-detalle__full { grid-column: 1 / -1; }
     @media (max-width: 700px) { .pendiente-detalle { grid-template-columns: 1fr; } }
+    #filtrosEstadoFacturacion button[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-eliminar):not(.btn-accion-editar):not(.btn-accion-ver) {
+        min-width: 0 !important;
+        min-height: 38px !important;
+        width: 100% !important;
+        padding: 0.45rem 1rem !important;
+        margin: 0 !important;
+    }
+    .barra-facturar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    .barra-facturar p { margin: 0; color: var(--ars-shell-muted, #666); }
+    .barra-facturar button[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-eliminar):not(.btn-accion-editar):not(.btn-accion-ver) {
+        min-width: 0 !important;
+        min-height: 42px !important;
+        width: auto !important;
+        padding: 0.55rem 1.1rem !important;
+        margin: 0 !important;
+    }
+    .check-pendiente { width: 1.1rem; height: 1.1rem; cursor: pointer; }
+    .col-check { width: 42px; text-align: center; }
 </style>
 
 <div class="container py-5">
@@ -214,13 +239,13 @@
             <h5 class="csp-u-003">
                 <i class="fas fa-filter me-2"></i>Filtros
             </h5>
-            <form method="GET" action="{{ url_for('facturacion_pacientes_pendientes') }}">
+            <form method="GET" action="{{ url_for('facturacion_pacientes_pendientes') }}" id="filtrosEstadoFacturacion">
                 <div class="row g-3 align-items-end">
                     <div class="col-md-3">
                         <label for="estado" class="form-label csp-u-004">
                             <i class="fas fa-clipboard-check me-1 csp-u-005"></i>Estado
                         </label>
-                        <select name="estado" id="estado" class="form-select csp-u-006">
+                        <select name="estado" id="estado" class="form-select csp-u-006" data-submit-form-on-change>
                             <option value="pendiente" {% if estado_filtro == 'pendiente' %}selected{% endif %}>🕐 Pendientes</option>
                             <option value="facturado" {% if estado_filtro == 'facturado' %}selected{% endif %}>✅ Facturadas</option>
                         </select>
@@ -229,7 +254,7 @@
                         <label for="medico_id" class="form-label csp-u-004">
                             <i class="fas fa-user-md me-1 csp-u-005"></i>Médico
                         </label>
-                        <select name="medico_id" id="medico_id" class="form-select csp-u-007">
+                        <select name="medico_id" id="medico_id" class="form-select csp-u-007" data-submit-form-on-change>
                             <option value="">-- Todos --</option>
                             {% for medico in medicos %}
                             <option value="{{ medico['id'] }}" {% if medico_id_filtro == medico['id'] %}selected{% endif %}>
@@ -242,7 +267,7 @@
                         <label for="ars_id" class="form-label csp-u-004">
                             <i class="fas fa-hospital me-1 csp-u-005"></i>ARS
                         </label>
-                        <select name="ars_id" id="ars_id" class="form-select csp-u-007">
+                        <select name="ars_id" id="ars_id" class="form-select csp-u-007" data-submit-form-on-change>
                             <option value="">-- Todas --</option>
                             {% for ars in ars_list %}
                             <option value="{{ ars['id'] }}" {% if ars_id_filtro == ars['id'] %}selected{% endif %}>
@@ -251,10 +276,26 @@
                             {% endfor %}
                         </select>
                     </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-primary w-100" id="btnFiltrarEstado">
+                            <i class="fas fa-filter me-1"></i>Filtrar
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
+
+    {% if estado_filtro == 'pendiente' and puede_facturar %}
+    <form method="POST" action="{{ url_for('facturacion_pacientes_pendientes_facturar') }}" id="formFacturarPendientes">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="barra-facturar">
+            <p id="textoSeleccionPendientes">Seleccione registros pendientes de una sola ARS. La factura es por ARS.</p>
+            <button type="submit" class="btn btn-primary" id="btnNuevaFacturaArs" disabled>
+                <i class="fas fa-file-invoice-dollar me-1"></i>Nueva factura ARS
+            </button>
+        </div>
+    {% endif %}
 
     <!-- Tabla de Pacientes Pendientes -->
     <div class="tabla-pendientes">
@@ -262,6 +303,13 @@
             <table class="table mb-0">
             <thead>
                 <tr>
+                    {% if estado_filtro == 'pendiente' and puede_facturar %}
+                    <th class="col-check">
+                        <input type="checkbox" class="check-pendiente" id="seleccionarTodasPendientes"
+                               data-csp-change="seleccionarTodasPendientes" data-csp-pass="element"
+                               aria-label="Seleccionar todas">
+                    </th>
+                    {% endif %}
                     <th class="csp-u-012">ID</th>
                     <th class="csp-u-014">Nombre</th>
                     <th class="csp-u-015">Fecha de Consulta</th>
@@ -274,13 +322,22 @@
             <tbody>
                 {% for paciente in pendientes %}
                 <tr>
+                    {% if estado_filtro == 'pendiente' and puede_facturar %}
+                    <td class="col-check">
+                        <input type="checkbox" class="check-pendiente pendiente-check"
+                               name="pendiente_ids" value="{{ paciente['id'] }}"
+                               data-ars-id="{{ paciente['ars_id'] or '' }}"
+                               data-csp-change="marcarPendiente" data-csp-pass="element"
+                               aria-label="Seleccionar {{ paciente['nombre_paciente'] }}">
+                    </td>
+                    {% endif %}
                     <td><strong>{{ paciente['id'] }}</strong></td>
                     <td>{{ paciente['nombre_paciente'] }}</td>
                     <td>{{ paciente['fecha_servicio'] }}</td>
                     <td><small>{{ paciente['medico_nombre'] }}</small></td>
                     <td><small>{{ paciente.get('nombre_ars') or paciente.get('ars_nombre', 'N/A') }}</small></td>
                     <td class="text-center">
-                        {% if paciente['estado'] == 'facturado' %}
+                        {% if (paciente['estado'] or '')|lower == 'facturado' %}
                         <span class="badge-facturado">
                             FACTURADO
                         </span>
@@ -315,10 +372,15 @@
                 </tr>
                 {% else %}
                 <tr>
-                    <td colspan="7" class="text-center csp-u-022">
+                    <td colspan="{{ 8 if estado_filtro == 'pendiente' and puede_facturar else 7 }}" class="text-center csp-u-022">
                         <i class="fas fa-inbox csp-u-023"></i>
-                        <p class="csp-u-024">No hay pacientes pendientes</p>
-                        <p class="csp-u-025">Click en "Agregar Pacientes" para empezar</p>
+                        <p class="csp-u-024">
+                            {% if estado_filtro == 'facturado' %}
+                            No hay pacientes facturados con esos filtros
+                            {% else %}
+                            No hay pacientes pendientes con esos filtros
+                            {% endif %}
+                        </p>
                     </td>
                 </tr>
                 {% endfor %}
@@ -326,6 +388,9 @@
         </table>
         </div>
     </div>
+    {% if estado_filtro == 'pendiente' and puede_facturar %}
+    </form>
+    {% endif %}
     {% include "_pagination.html" %}
 </div>
 
@@ -455,9 +520,95 @@
 let modalEditar = null;
 let modalVer = null;
 
+function checksPendientes() {
+    return Array.from(document.querySelectorAll('.pendiente-check'));
+}
+
+function arsSeleccionada() {
+    const marcados = checksPendientes().filter((check) => check.checked);
+    if (!marcados.length) {
+        return '';
+    }
+    return marcados[0].dataset.arsId || '';
+}
+
+function actualizarSeleccionPendientes() {
+    const checks = checksPendientes();
+    const marcados = checks.filter((check) => check.checked);
+    const boton = document.getElementById('btnNuevaFacturaArs');
+    const texto = document.getElementById('textoSeleccionPendientes');
+    const todas = document.getElementById('seleccionarTodasPendientes');
+    if (boton) {
+        boton.disabled = marcados.length === 0;
+    }
+    if (texto) {
+        texto.textContent = marcados.length
+            ? marcados.length + ' registro(s) seleccionado(s) de la misma ARS.'
+            : 'Seleccione registros pendientes de una sola ARS. La factura es por ARS.';
+    }
+    if (todas) {
+        const ars = arsSeleccionada();
+        const elegibles = checks.filter((check) => !ars || check.dataset.arsId === ars);
+        todas.checked = elegibles.length > 0 && elegibles.every((check) => check.checked);
+        todas.indeterminate = marcados.length > 0 && !todas.checked;
+    }
+}
+
+function marcarPendiente(check) {
+    if (check.checked) {
+        const ars = arsSeleccionada();
+        const otras = checksPendientes().filter((item) => item.checked && item !== check);
+        if (otras.length && (check.dataset.arsId || '') !== (otras[0].dataset.arsId || '')) {
+            check.checked = false;
+            alert('Seleccione registros de una sola ARS. La factura es por ARS.');
+        } else if (!check.dataset.arsId) {
+            check.checked = false;
+            alert('Ese registro no tiene ARS. No se puede incluir en una factura ARS.');
+        }
+    }
+    actualizarSeleccionPendientes();
+}
+
+function seleccionarTodasPendientes(checkTodas) {
+    const checks = checksPendientes();
+    if (!checkTodas.checked) {
+        checks.forEach((check) => { check.checked = false; });
+        actualizarSeleccionPendientes();
+        return;
+    }
+    const arsIds = [...new Set(checks.map((check) => check.dataset.arsId || '').filter(Boolean))];
+    if (arsIds.length !== 1) {
+        checkTodas.checked = false;
+        alert('Para seleccionar todas, filtre por una sola ARS. La factura es por ARS.');
+        actualizarSeleccionPendientes();
+        return;
+    }
+    checks.forEach((check) => {
+        check.checked = check.dataset.arsId === arsIds[0];
+    });
+    actualizarSeleccionPendientes();
+}
+
 document.addEventListener('DOMContentLoaded', function() {
     modalEditar = new bootstrap.Modal(document.getElementById('modalEditarPaciente'));
     modalVer = new bootstrap.Modal(document.getElementById('modalVerPaciente'));
+    actualizarSeleccionPendientes();
+    const formFacturar = document.getElementById('formFacturarPendientes');
+    if (formFacturar) {
+        formFacturar.addEventListener('submit', function(event) {
+            const marcados = checksPendientes().filter((check) => check.checked);
+            if (!marcados.length) {
+                event.preventDefault();
+                alert('Seleccione al menos un registro pendiente.');
+                return;
+            }
+            const ars = marcados[0].dataset.arsId || '';
+            if (!ars || marcados.some((check) => (check.dataset.arsId || '') !== ars)) {
+                event.preventDefault();
+                alert('Seleccione registros de una sola ARS. La factura es por ARS.');
+            }
+        });
+    }
 });
 
 function textoOVacio(valor) {

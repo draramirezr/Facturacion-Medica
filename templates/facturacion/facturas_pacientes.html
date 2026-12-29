@@ -7,9 +7,19 @@
 <style nonce="{{ csp_nonce }}">
     .fpl { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
     .fpl .facturacion-hero h1 { font-size: 1.6rem; margin: 0 0 4px; }
-    .fpl-barra { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .fpl-buscar { display: flex; gap: 8px; flex: 0 1 420px; }
-    .fpl-buscar .btn { white-space: nowrap; }
+    .fpl-barra { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+    .fpl-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; width: 100%; }
+    .fpl-campo label { display: block; margin-bottom: 4px; font-size: .78rem; color: var(--ars-shell-muted, #718096); }
+    .fpl-campo input[type="date"] { width: 158px; max-width: 100%; }
+    .fpl-campo-buscar { flex: 1 1 220px; min-width: 180px; }
+    .fpl-filtros button[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-eliminar):not(.btn-accion-editar):not(.btn-accion-ver) {
+        flex: 0 0 auto; white-space: nowrap; min-width: 0 !important; min-height: 38px !important;
+        width: auto !important; padding: 6px 16px !important; margin: 0 !important; font-size: .9rem !important;
+    }
+    @media (max-width: 640px) {
+        .fpl-campo, .fpl-campo input[type="date"], .fpl-campo-buscar { width: 100%; }
+        .fpl-filtros button[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-eliminar):not(.btn-accion-editar):not(.btn-accion-ver) { width: 100% !important; }
+    }
     .fpl-hoy { display: inline-flex; gap: 14px; padding: 8px 14px; border-radius: 12px; font-size: .85rem;
                background: var(--ars-shell-surface-alt, #f2f5f8); color: var(--ars-shell-muted, #718096); }
     .fpl-hoy strong { color: var(--ars-shell-text, #172033); }
@@ -18,6 +28,7 @@
     .fpl-card .num { text-align: right; white-space: nowrap; }
     .fpl-estado { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .72rem; font-weight: 700; }
     .fpl-pagada { background: #dcfce7; color: #15803d; }
+    .fpl-pendiente { background: #fef3c7; color: #92400e; }
     .fpl-anulada { background: #fee2e2; color: #b91c1c; }
 </style>
 
@@ -35,8 +46,19 @@
     </div>
     <div class="fpl-barra mb-3">
         <div class="fpl-hoy"><span>Hoy: <strong>{{ hoy_cantidad }}</strong> factura{{ '' if hoy_cantidad == 1 else 's' }}</span><span>Cobrado: <strong>RD$ {{ hoy_total|formato_moneda }}</strong></span></div>
-        <form method="get" class="fpl-buscar">
-            <input class="form-control" type="search" name="buscar" value="{{ buscar }}" placeholder="Buscar paciente, cédula o NCF" aria-label="Buscar factura">
+        <form method="get" class="fpl-filtros">
+            <div class="fpl-campo">
+                <label for="desde">Desde</label>
+                <input class="form-control" type="date" id="desde" name="desde" value="{{ desde }}">
+            </div>
+            <div class="fpl-campo">
+                <label for="hasta">Hasta</label>
+                <input class="form-control" type="date" id="hasta" name="hasta" value="{{ hasta }}">
+            </div>
+            <div class="fpl-campo fpl-campo-buscar">
+                <label for="buscar">Paciente, cédula o NCF</label>
+                <input class="form-control" type="search" id="buscar" name="buscar" value="{{ buscar }}" placeholder="Buscar paciente, cédula o NCF" aria-label="Buscar factura">
+            </div>
             <button class="btn btn-outline-primary" type="submit"><i class="fas fa-search me-1"></i>Buscar</button>
         </form>
     </div>
@@ -57,7 +79,7 @@
                         <td>{{ f.nombre_medico or '—' }}</td>
                         <td>{{ f.metodo_pago or '—' }}</td>
                         <td class="num">{{ f.total|formato_moneda }}</td>
-                        <td><span class="fpl-estado {{ 'fpl-anulada' if f.estado == 'Anulada' else 'fpl-pagada' }}">{{ f.estado }}</span></td>
+                        <td><span class="fpl-estado {{ 'fpl-anulada' if f.estado == 'Anulada' else ('fpl-pagada' if f.estado == 'Pagada' else 'fpl-pendiente') }}">{{ f.estado }}</span></td>
                         <td class="num"><a class="btn btn-sm btn-accion-editar" href="{{ url_for('factura_paciente_ver', factura_id=f.id) }}"><i class="fas fa-eye"></i> Ver</a></td>
                     </tr>
                     {% endfor %}
@@ -65,7 +87,7 @@
             </table>
         </div>
         {% else %}
-        <p class="text-center text-muted py-5 mb-0">Aún no hay facturas de pacientes{% if buscar %} que coincidan con «{{ buscar }}»{% endif %}.</p>
+        <p class="text-center text-muted py-5 mb-0">Aún no hay facturas de pacientes{% if buscar or desde or hasta %} con esos filtros{% endif %}.</p>
         {% endif %}
     </div>
     {% include "_pagination.html" %}

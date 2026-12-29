@@ -86,9 +86,10 @@
             <thead>
                 <tr>
                     <th>Código</th>
-                    <th>Descripción</th>
+                    <th>Producto</th>
+                    <th>Grupo</th>
+                    <th>Presentación</th>
                     <th>Tipo</th>
-                    <th>Unidad</th>
                     <th class="num">Entradas</th>
                     <th class="num">Salidas</th>
                     <th class="num">Consumo emergencias</th>
@@ -100,8 +101,9 @@
                 <tr class="{{ 'almrep-cero' if fila.sin_existencia else '' }} {{ '' if fila.activo else 'almrep-inactivo' }}">
                     <td class="almrep-codigo">{{ fila.codigo }}</td>
                     <td>{{ fila.descripcion }}{% if not fila.activo %} <span class="badge bg-secondary">Desactivado</span>{% endif %}</td>
+                    <td>{{ fila.grupo or '—' }}</td>
+                    <td>{{ fila.presentacion or fila.unidad }}</td>
                     <td>{{ fila.tipo_etiqueta }}</td>
-                    <td>{{ fila.unidad }}</td>
                     <td class="num">{{ fila.entradas|cantidad }}</td>
                     <td class="num">{{ fila.salidas|cantidad }}</td>
                     <td class="num">{{ fila.consumo_emergencias|cantidad }}</td>
@@ -111,7 +113,7 @@
             </tbody>
             <tfoot>
                 <tr>
-                    <td colspan="4">Total ({{ totales.articulos }} artículos)</td>
+                    <td colspan="6">Total ({{ totales.articulos }} artículos)</td>
                     <td class="num">{{ totales.entradas|cantidad }}</td>
                     <td class="num">{{ totales.salidas|cantidad }}</td>
                     <td class="num">{{ totales.consumo_emergencias|cantidad }}</td>

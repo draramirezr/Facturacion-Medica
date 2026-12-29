@@ -101,7 +101,10 @@ class CodigoArticuloTests(unittest.TestCase):
             )
 
     def test_insertar_articulo_usa_codigo_generado(self):
-        datos = {'tipo': 'MATERIAL', 'descripcion': 'Jeringa 5cc', 'unidad': 'Unidad'}
+        datos = {
+            'tipo': 'MATERIAL', 'descripcion': 'Jeringa 5cc',
+            'grupo': '', 'presentacion': 'Unidad', 'unidad': 'Unidad',
+        }
         with patch.object(alm, 'execute_query', return_value={'siguiente': 3}), \
                 patch.object(alm, 'execute_update', return_value=40) as update, \
                 patch.object(alm, 'current_user', USUARIO):
@@ -117,12 +120,15 @@ class CodigoArticuloTests(unittest.TestCase):
             self.assertIsNone(datos)
             self.assertIn('medicamento o material', error)
             datos, error = alm.validar_datos_articulo(TENANT_ID, {'tipo': 'MEDICAMENTO', 'descripcion': ' '})
-            self.assertIn('descripción', error)
+            self.assertIn('producto', error)
             datos, error = alm.validar_datos_articulo(
                 TENANT_ID, {'tipo': 'material', 'descripcion': 'Gasas <b>4x4</b>', 'unidad': ''},
             )
         self.assertIsNone(error)
-        self.assertEqual(datos, {'tipo': 'MATERIAL', 'descripcion': 'Gasas 4x4', 'unidad': 'Unidad'})
+        self.assertEqual(datos, {
+            'tipo': 'MATERIAL', 'descripcion': 'Gasas 4x4', 'grupo': '',
+            'presentacion': 'Unidad', 'unidad': 'Unidad',
+        })
         sql, params = query.call_args.args
         self.assertIn('tenant_id=%s', sql)
         self.assertEqual(params[0], TENANT_ID)
@@ -297,6 +303,7 @@ class MovimientosTests(unittest.TestCase):
         ), patch.object(alm, 'get_current_tenant_id', return_value=TENANT_ID), \
                 patch.object(alm, 'execute_query', return_value=[]), \
                 patch.object(alm, 'execute_update') as update, \
+                patch.object(alm, 'asegurar_catalogo_base'), \
                 patch.object(alm, 'render_template', side_effect=lambda t, **c: c), \
                 patch.object(alm, 'flash') as flash:
             _sin_decoradores(alm.facturacion_almacen_salida)()
@@ -335,6 +342,7 @@ class AislamientoTenantAlmacenTests(unittest.TestCase):
                 patch.object(alm, 'get_current_tenant_id', return_value=TENANT_ID), \
                 patch.object(alm, 'execute_paginated_query', side_effect=fake_paginated), \
                 patch.object(alm, 'execute_query', side_effect=registro.query), \
+                patch.object(alm, 'asegurar_catalogo_base'), \
                 patch.object(alm, 'render_template', side_effect=lambda t, **c: c):
             contexto = _sin_decoradores(vista)()
         self.assertIn('tenant_id=%s', capturado['query'])
@@ -364,7 +372,8 @@ class AislamientoTenantAlmacenTests(unittest.TestCase):
 
     def test_consultas_de_emergencia_filtran_por_tenant(self):
         registro = _Registro()
-        with patch.object(alm, 'execute_query', side_effect=registro.query):
+        with patch.object(alm, 'execute_query', side_effect=registro.query), \
+                patch.object(alm, 'asegurar_catalogo_base'):
             alm.consumo_registrado_historia(TENANT_ID, 30)
             alm.detalle_consumo_historia(TENANT_ID, 30)
             alm.articulos_para_consumo(TENANT_ID, {4: Decimal('1')})
@@ -667,6 +676,8 @@ class EsquemaAlmacenTests(unittest.TestCase):
         self.assertRegex(articulos, r'(^|\s)tenant_id\s+INT NOT NULL')
         self.assertIn('(tenant_id, codigo)', articulos)
         self.assertIn('existencia DECIMAL(12,2)', articulos)
+        self.assertIn('grupo VARCHAR(100)', articulos)
+        self.assertIn('presentacion VARCHAR(80)', articulos)
         self.assertIn('REFERENCES empresas(id) ON DELETE RESTRICT', articulos)
         movimientos = self._cuerpo('almacen_movimientos')
         self.assertIn('cantidad DECIMAL(10,2)', movimientos)
@@ -740,15 +751,16 @@ class ReporteAlmacenTests(unittest.TestCase):
         with app_module.app.test_request_context(
             '/facturacion/reportes/almacen?formato=csv&desde=2026-11-01&hasta=2026-11-30'
         ), patch.object(alm, 'get_current_tenant_id', return_value=TENANT_ID), \
-                patch.object(alm, 'execute_query', return_value=self.FILAS) as query:
+                patch.object(alm, 'execute_query', return_value=self.FILAS) as query, \
+                patch.object(alm, 'asegurar_catalogo_base'):
             respuesta = _sin_decoradores(alm.facturacion_reporte_almacen)()
         self.assertIn('text/csv', respuesta.mimetype)
         self.assertIn('almacen_2026-11-01_2026-11-30.csv', respuesta.headers['Content-Disposition'])
         texto = respuesta.get_data().decode('utf-8')
         self.assertTrue(texto.startswith('﻿'))
-        self.assertIn('Código,Descripción,Tipo', texto)
-        self.assertIn('MED-0001,Diclofenac,Medicamento,Ampolla,Activo,10.00,1.00,9.00,0.00', texto)
-        self.assertIn('TOTAL,2 artículos,,,,30.00,1.00,11.50,', texto)
+        self.assertIn('Código,Producto,Grupo,Presentación,Tipo', texto)
+        self.assertIn('MED-0001,Diclofenac,,Ampolla,Medicamento,Activo,10.00,1.00,9.00,0.00', texto)
+        self.assertIn('TOTAL,2 artículos,,,,,30.00,1.00,11.50,', texto)
         _sql, params = query.call_args.args
         self.assertIn(TENANT_ID, params)
 
@@ -800,7 +812,8 @@ class RenderizadoAlmacenTests(unittest.TestCase):
                 patch('flask_login.utils._get_user', return_value=self.user), \
                 patch.object(database_module, 'get_db_connection', return_value=_Conexion()), \
                 patch.object(alm, 'get_current_tenant_id', return_value=TENANT_ID), \
-                patch('services.plan_features.tenant_plan_centro_medico', return_value=True):
+                patch('services.plan_features.tenant_plan_centro_medico', return_value=True), \
+                patch.object(alm, 'asegurar_catalogo_base'):
             yield
 
     def test_listado_renderiza_con_acciones(self):
@@ -820,6 +833,8 @@ class RenderizadoAlmacenTests(unittest.TestCase):
             html = alm.facturacion_almacen_nuevo()
             self.assertIn('MED-0001', html)
             self.assertIn('name="descripcion"', html)
+            self.assertIn('name="grupo"', html)
+            self.assertIn('name="presentacion"', html)
         with self._contexto('/facturacion/almacen/salida?articulo_id=1'), \
                 patch.object(alm, 'execute_query', return_value=[_articulo()]), \
                 patch.object(alm, 'fecha_clinica', return_value=date(2026, 11, 24)):

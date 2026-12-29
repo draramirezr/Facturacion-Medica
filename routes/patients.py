@@ -8,7 +8,7 @@ from io import BytesIO
 from flask import flash, jsonify, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
-from auth import permission_required
+from auth import permission_required, user_has_permission
 from core.database import execute_query, execute_update
 from core.tenant import get_current_tenant_id, validate_tenant_access
 from routes.support import (
@@ -87,6 +87,19 @@ def facturacion_pacientes():
         estado=estado,
     )
 
+def _continuar_historia_tras_paciente():
+    return (request.values.get('continuar') or '').strip() == 'historia_clinica'
+
+
+def _url_formulario_paciente_nuevo():
+    if _continuar_historia_tras_paciente():
+        return url_for(
+            'facturacion_pacientes_nuevo',
+            continuar='historia_clinica',
+        )
+    return url_for('facturacion_pacientes_nuevo')
+
+
 @login_required
 @permission_required('pacientes.crear')
 def facturacion_pacientes_nuevo():
@@ -112,54 +125,54 @@ def facturacion_pacientes_nuevo():
         if (not nombre or not telefono or not direccion or
                 not fecha_nacimiento or not sexo):
             flash('Complete los campos obligatorios del paciente', 'error')
-            return redirect(url_for('facturacion_pacientes_nuevo'))
+            return redirect(_url_formulario_paciente_nuevo())
 
         if cedula and not validate_digits(cedula, 11):
             flash('La cédula debe contener exactamente 11 números', 'error')
-            return redirect(url_for('facturacion_pacientes_nuevo'))
+            return redirect(_url_formulario_paciente_nuevo())
         if cedula and error_cedula(cedula):
             flash(error_cedula(cedula), 'error')
-            return redirect(url_for('facturacion_pacientes_nuevo'))
+            return redirect(_url_formulario_paciente_nuevo())
         if not validate_digits(telefono, 10):
             flash('El teléfono debe contener exactamente 10 números', 'error')
-            return redirect(url_for('facturacion_pacientes_nuevo'))
+            return redirect(_url_formulario_paciente_nuevo())
         if email and not validate_email(email):
             flash('Debe introducir un correo electrónico válido', 'error')
-            return redirect(url_for('facturacion_pacientes_nuevo'))
+            return redirect(_url_formulario_paciente_nuevo())
         if sexo not in ['M', 'F', 'Otro']:
             flash('Debe seleccionar el sexo del paciente', 'error')
-            return redirect(url_for('facturacion_pacientes_nuevo'))
+            return redirect(_url_formulario_paciente_nuevo())
 
         try:
             nacimiento = datetime.strptime(fecha_nacimiento, '%Y-%m-%d').date()
             hoy = datetime.now().date()
             if nacimiento > hoy:
                 flash('La fecha de nacimiento no puede ser futura', 'error')
-                return redirect(url_for('facturacion_pacientes_nuevo'))
+                return redirect(_url_formulario_paciente_nuevo())
             edad = hoy.year - nacimiento.year - (
                 (hoy.month, hoy.day) < (nacimiento.month, nacimiento.day)
             )
         except ValueError:
             flash('La fecha de nacimiento no es válida', 'error')
-            return redirect(url_for('facturacion_pacientes_nuevo'))
+            return redirect(_url_formulario_paciente_nuevo())
 
         if edad < 18:
             if not nombre_pariente or not cedula_pariente or not telefono_pariente or not parentesco:
                 flash('El nombre, la cédula, el teléfono y el parentesco son obligatorios para menores de 18 años', 'error')
-                return redirect(url_for('facturacion_pacientes_nuevo'))
+                return redirect(_url_formulario_paciente_nuevo())
             if not validate_digits(cedula_pariente, 11):
                 flash('La cédula del pariente debe contener exactamente 11 números', 'error')
-                return redirect(url_for('facturacion_pacientes_nuevo'))
+                return redirect(_url_formulario_paciente_nuevo())
             if error_cedula(cedula_pariente):
                 flash('La cédula del pariente no es válida. Revise los 11 números.', 'error')
-                return redirect(url_for('facturacion_pacientes_nuevo'))
+                return redirect(_url_formulario_paciente_nuevo())
             if not validate_digits(telefono_pariente, 10):
                 flash('El teléfono del pariente debe contener exactamente 10 números', 'error')
-                return redirect(url_for('facturacion_pacientes_nuevo'))
+                return redirect(_url_formulario_paciente_nuevo())
         else:
             if not cedula:
                 flash('La cédula del paciente es obligatoria para mayores de edad', 'error')
-                return redirect(url_for('facturacion_pacientes_nuevo'))
+                return redirect(_url_formulario_paciente_nuevo())
             nombre_pariente = ''
             cedula_pariente = ''
             telefono_pariente = ''
@@ -168,19 +181,19 @@ def facturacion_pacientes_nuevo():
         if es_asegurado:
             if not nss or not ars_id:
                 flash('Para un paciente asegurado, el NSS y la ARS son obligatorios', 'error')
-                return redirect(url_for('facturacion_pacientes_nuevo'))
+                return redirect(_url_formulario_paciente_nuevo())
             try:
                 ars_id = int(ars_id)
             except (TypeError, ValueError):
                 flash('Debe seleccionar una ARS válida', 'error')
-                return redirect(url_for('facturacion_pacientes_nuevo'))
+                return redirect(_url_formulario_paciente_nuevo())
             ars_valida = execute_query(
                 'SELECT id FROM ars WHERE id = %s AND tenant_id = %s AND activo = 1',
                 (ars_id, tenant_id)
             )
             if not ars_valida:
                 flash('La ARS seleccionada no es válida', 'error')
-                return redirect(url_for('facturacion_pacientes_nuevo'))
+                return redirect(_url_formulario_paciente_nuevo())
         else:
             nss = ''
             ars_id = None
@@ -191,7 +204,7 @@ def facturacion_pacientes_nuevo():
         ) if cedula else None
         if cedula_existente:
             flash('Ya existe un paciente con esta cédula', 'error')
-            return redirect(url_for('facturacion_pacientes_nuevo'))
+            return redirect(_url_formulario_paciente_nuevo())
 
         from services.centro_contexto import (
             centro_para_nuevo_registro,
@@ -203,12 +216,12 @@ def facturacion_pacientes_nuevo():
         )
         if ctx.get('mostrar_selector') and ctx.get('viendo_todos') and not centro_medico_id:
             flash('Indica el centro donde capturas a este paciente', 'error')
-            return redirect(url_for('facturacion_pacientes_nuevo'))
+            return redirect(_url_formulario_paciente_nuevo())
         if centro_medico_id and ctx.get('centros'):
             ids_ok = {int(c['id']) for c in ctx['centros']}
             if int(centro_medico_id) not in ids_ok:
                 flash('El centro seleccionado no es válido para tu usuario', 'error')
-                return redirect(url_for('facturacion_pacientes_nuevo'))
+                return redirect(_url_formulario_paciente_nuevo())
 
         paciente_id = execute_update('''
             INSERT INTO pacientes (
@@ -222,6 +235,14 @@ def facturacion_pacientes_nuevo():
             telefono_pariente or None, parentesco or None, ars_id, centro_medico_id
         ))
         flash('Paciente creado exitosamente', 'success')
+        if (
+            _continuar_historia_tras_paciente()
+            and user_has_permission(current_user, 'historia_clinica.crear')
+        ):
+            return redirect(url_for(
+                'facturacion_historia_clinica_nueva',
+                paciente_id=paciente_id,
+            ))
         return redirect(url_for('facturacion_paciente_acciones', paciente_id=paciente_id))
 
     from services.centro_contexto import contexto_centro_actual
@@ -234,6 +255,7 @@ def facturacion_pacientes_nuevo():
         paciente=None,
         ars_list=ars_list,
         centro_contexto=contexto_centro_actual(),
+        continuar_historia=_continuar_historia_tras_paciente(),
     )
 
 def paciente_adulto_sin_cedula(paciente):
@@ -828,7 +850,9 @@ def facturacion_pacientes_pendientes():
     # Obtener filtros de la query string
     medico_id_filtro = request.args.get('medico_id', '')
     ars_id_filtro = request.args.get('ars_id', '')
-    estado_filtro = request.args.get('estado', 'pendiente')  # Por defecto 'pendiente'
+    estado_filtro = (request.args.get('estado') or 'pendiente').strip().lower()
+    if estado_filtro not in {'pendiente', 'facturado'}:
+        estado_filtro = 'pendiente'
     
     # Construir query con filtros - consultar tabla pacientes_pendientes
     tenant_id = get_current_tenant_id()
@@ -850,16 +874,9 @@ def facturacion_pacientes_pendientes():
     '''
     params = [tenant_id]
     
-    # Filtro por estado
-    if estado_filtro:
-        # Convertir 'pendiente' a 'Pendiente' y 'facturado' a 'Facturado'
-        estado_db = estado_filtro.capitalize()
-        if estado_db == 'Facturado':
-            query += ' AND pp.estado = %s'
-            params.append('Facturado')
-        elif estado_db == 'Pendiente':
-            query += ' AND pp.estado = %s'
-            params.append('Pendiente')
+    # Filtro por estado. En la tabla queda 'Pendiente' o 'Facturado'.
+    query += ' AND LOWER(pp.estado) = %s'
+    params.append(estado_filtro)
     
     # Filtro por médico
     if medico_id_filtro:
@@ -925,7 +942,30 @@ def facturacion_pacientes_pendientes():
                           estado_filtro=estado_filtro,
                           medico_seleccionado=medico_seleccionado,
                           ars_seleccionada=ars_seleccionada,
-                          pagination=pagination)
+                          pagination=pagination,
+                          puede_facturar=user_has_permission(current_user, 'facturacion.crear'))
+
+
+@login_required
+@permission_required('facturacion.crear')
+def facturacion_pacientes_pendientes_facturar():
+    """Lleva los pendientes seleccionados a Nueva factura ARS."""
+    from services.factura_ars_seleccion import seleccion_pendientes_para_factura
+
+    tenant_id = get_current_tenant_id()
+    seleccion, error = seleccion_pendientes_para_factura(
+        tenant_id,
+        request.form.getlist('pendiente_ids') or [request.form.get('pendiente_ids', '')],
+    )
+    if error:
+        flash(error, 'error')
+        return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+
+    return redirect(url_for(
+        'facturacion_generar',
+        ars_id=seleccion['ars_id'],
+        pacientes_ids=','.join(str(item) for item in seleccion['ids']),
+    ))
 
 @login_required
 @permission_required('facturacion.imprimir')
@@ -947,4 +987,5 @@ def register_patient_routes(app):
     app.add_url_rule('/api/facturacion/pacientes-pendientes/<int:paciente_id>', endpoint='api_facturacion_pacientes_pendientes_update', view_func=api_facturacion_pacientes_pendientes_update, methods=['PUT'])
     app.add_url_rule('/facturacion/pacientes/exportar-excel', endpoint='facturacion_pacientes_exportar_excel', view_func=facturacion_pacientes_exportar_excel)
     app.add_url_rule('/facturacion/pacientes-pendientes', endpoint='facturacion_pacientes_pendientes', view_func=facturacion_pacientes_pendientes)
+    app.add_url_rule('/facturacion/pacientes-pendientes/facturar', endpoint='facturacion_pacientes_pendientes_facturar', view_func=facturacion_pacientes_pendientes_facturar, methods=['POST'])
     app.add_url_rule('/facturacion/pacientes-pendientes/pdf', endpoint='facturacion_pacientes_pendientes_pdf', view_func=facturacion_pacientes_pendientes_pdf)

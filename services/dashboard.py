@@ -62,9 +62,9 @@ def cobrado_pacientes_en(tenant_id, desde, hasta):
         '''
         SELECT COALESCE(SUM(f.total), 0) AS monto
         FROM facturas f
-        WHERE f.tenant_id = %s AND f.estado <> 'Anulada'
+        WHERE f.tenant_id = %s AND f.estado = 'Pagada'
           AND f.destinatario = 'PACIENTE'
-          AND f.fecha_emision BETWEEN %s AND %s
+          AND COALESCE(f.fecha_cobro, f.fecha_emision) BETWEEN %s AND %s
         ''',
         (tenant_id, desde, hasta),
     ) or {}
@@ -210,12 +210,12 @@ def serie_mensual(tenant_id, desde, hasta, ars_id=None):
     if not ars_id:
         cobrado = list(cobrado) + (execute_query(
             '''
-            SELECT DATE_FORMAT(f.fecha_emision, '%%Y-%%m') AS mes,
+            SELECT DATE_FORMAT(COALESCE(f.fecha_cobro, f.fecha_emision), '%%Y-%%m') AS mes,
                    COALESCE(SUM(f.total), 0) AS monto
             FROM facturas f
-            WHERE f.tenant_id = %s AND f.estado <> 'Anulada'
+            WHERE f.tenant_id = %s AND f.estado = 'Pagada'
               AND f.destinatario = 'PACIENTE'
-              AND f.fecha_emision BETWEEN %s AND %s
+              AND COALESCE(f.fecha_cobro, f.fecha_emision) BETWEEN %s AND %s
             GROUP BY mes ORDER BY mes
             ''',
             (tenant_id, desde, hasta),

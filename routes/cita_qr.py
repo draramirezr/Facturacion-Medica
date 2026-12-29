@@ -3,6 +3,7 @@
 import base64
 import hashlib
 import io
+import json
 import re
 import secrets
 from datetime import datetime, timedelta
@@ -73,6 +74,19 @@ def _url_agendar(token):
     raise RuntimeError('APP_BASE_URL no está configurada')
 
 
+DIAS_QR = (
+    (1, 'Lunes'),
+    (2, 'Martes'),
+    (3, 'Miércoles'),
+    (4, 'Jueves'),
+    (5, 'Viernes'),
+    (6, 'Sábado'),
+    (7, 'Domingo'),
+)
+HORA_INICIO_QR = '08:00'
+HORA_FIN_QR = '18:00'
+
+
 def _dias_permitidos(texto):
     dias = set()
     for parte in str(texto or '').split(','):
@@ -80,6 +94,91 @@ def _dias_permitidos(texto):
         if parte.isdigit() and 1 <= int(parte) <= 7:
             dias.add(int(parte))
     return dias or {1, 2, 3, 4, 5, 6}
+
+
+def _hora_texto(valor, defecto=''):
+    if isinstance(valor, timedelta):
+        total = int(valor.total_seconds())
+        if total < 0:
+            return defecto
+        return '%02d:%02d' % (total // 3600, (total % 3600) // 60)
+    hora = hora_como_time(valor)
+    return hora.strftime('%H:%M') if hora else defecto
+
+
+def asegurar_columna_horarios_qr():
+    if execute_query("SHOW COLUMNS FROM enlaces_cita_qr LIKE 'horarios_json'"):
+        return
+    execute_update(
+        'ALTER TABLE enlaces_cita_qr '
+        'ADD COLUMN horarios_json TEXT NULL AFTER dias_semana'
+    )
+
+
+def horarios_del_enlace(enlace):
+    """Horario de cada día. Los carteles viejos usan el mismo rango todos los días."""
+    enlace = enlace or {}
+    inicio_base = _hora_texto(enlace.get('hora_inicio'), HORA_INICIO_QR)
+    fin_base = _hora_texto(enlace.get('hora_fin'), HORA_FIN_QR)
+    dias_base = _dias_permitidos(enlace.get('dias_semana'))
+    crudo = enlace.get('horarios_json')
+    datos = {}
+    if crudo:
+        try:
+            datos = json.loads(crudo) if isinstance(crudo, str) else dict(crudo)
+        except (TypeError, ValueError, json.JSONDecodeError):
+            datos = {}
+    horarios = {}
+    if datos:
+        for clave, valor in datos.items():
+            if not str(clave).isdigit():
+                continue
+            dia = int(clave)
+            if not (1 <= dia <= 7) or not isinstance(valor, dict):
+                continue
+            inicio = _hora_texto(valor.get('inicio'), '')
+            fin = _hora_texto(valor.get('fin'), '')
+            if inicio and fin and inicio < fin:
+                horarios[dia] = {'inicio': inicio, 'fin': fin}
+        if horarios:
+            return horarios
+    for dia in sorted(dias_base):
+        horarios[dia] = {'inicio': inicio_base, 'fin': fin_base}
+    return horarios
+
+
+def horario_del_dia(enlace, fecha):
+    if not fecha:
+        return None
+    return horarios_del_enlace(enlace).get(fecha.isoweekday())
+
+
+def resumen_horarios(enlace):
+    nombres = dict(DIAS_QR)
+    partes = []
+    for dia, horario in sorted(horarios_del_enlace(enlace).items()):
+        partes.append(
+            '%s %s–%s' % (nombres[dia], horario['inicio'], horario['fin'])
+        )
+    return ' · '.join(partes)
+
+
+def leer_horarios_formulario(formulario):
+    """Lee el horario de cada día marcado. Devuelve (horarios, error)."""
+    horarios = {}
+    for dia, nombre in DIAS_QR:
+        if str(dia) not in formulario.getlist('dias'):
+            continue
+        inicio = _hora_texto(formulario.get('hora_inicio_%s' % dia), '')
+        fin = _hora_texto(formulario.get('hora_fin_%s' % dia), '')
+        if not inicio or not fin:
+            return None, 'Indique desde y hasta para %s.' % nombre
+        if inicio >= fin:
+            return None, 'En %s, la hora de inicio debe ser anterior a la de fin.' % nombre
+        horarios[dia] = {'inicio': inicio, 'fin': fin}
+    if not horarios:
+        return None, 'Marque al menos un día de atención.'
+    return horarios, None
 
 
 def _solo_digitos(valor):
@@ -177,14 +276,15 @@ def _medico_permitido(enlace, medico_id):
 
 
 def _huecos_enlace(enlace, medico_id, fecha):
-    if fecha.isoweekday() not in _dias_permitidos(enlace.get('dias_semana')):
+    horario = horario_del_dia(enlace, fecha)
+    if not horario:
         return []
     ocupados = ocupaciones_medico_dia(enlace['tenant_id'], medico_id, fecha)
     return calcular_huecos(
         fecha,
         enlace.get('duracion_minutos') or 30,
-        enlace.get('hora_inicio'),
-        enlace.get('hora_fin'),
+        horario['inicio'],
+        horario['fin'],
         ocupados,
     )
 
@@ -269,6 +369,7 @@ def facturacion_citas_qr():
     tenant_id = get_current_tenant_id()
     medico_restringido = medico_id_agenda_restringida()
     url_creada = None
+    asegurar_columna_horarios_qr()
     if request.method == 'POST':
         accion = request.form.get('accion', 'crear')
         if accion == 'desactivar':
@@ -316,19 +417,21 @@ def facturacion_citas_qr():
             medico_id = medico_restringido or validate_int(
                 request.form.get('medico_id'), min_value=1, default=None,
             )
-            hora_inicio = request.form.get('hora_inicio', '08:00').strip() or '08:00'
-            hora_fin = request.form.get('hora_fin', '18:00').strip() or '18:00'
             duracion = validate_int(
                 request.form.get('duracion_minutos'), min_value=15, max_value=120,
                 default=30,
             )
-            dias = ','.join(
-                parte for parte in request.form.getlist('dias')
-                if parte.isdigit() and 1 <= int(parte) <= 7
-            ) or '1,2,3,4,5,6'
+            horarios, error_horario = leer_horarios_formulario(request.form)
             if not nombre:
                 flash('Indique un nombre para el cartel (por ejemplo Recepción).', 'error')
                 return redirect(url_for('facturacion_citas_qr'))
+            if error_horario:
+                flash(error_horario, 'error')
+                return redirect(url_for('facturacion_citas_qr'))
+            dias_ordenados = sorted(horarios)
+            dias = ','.join(str(dia) for dia in dias_ordenados)
+            hora_inicio = horarios[dias_ordenados[0]]['inicio']
+            hora_fin = horarios[dias_ordenados[0]]['fin']
             if medico_id and not execute_query(
                 'SELECT id FROM medicos WHERE id=%s AND tenant_id=%s AND activo=1',
                 (medico_id, tenant_id),
@@ -341,12 +444,13 @@ def facturacion_citas_qr():
                 INSERT INTO enlaces_cita_qr (
                     tenant_id, token_hash, token_cifrado, nombre, medico_id,
                     hora_inicio, hora_fin, duracion_minutos, dias_semana,
-                    created_by, updated_by
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    horarios_json, created_by, updated_by
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ''',
                 (
                     tenant_id, hashear_token_cita(token), cifrar_token_enlace(token),
                     nombre, medico_id, hora_inicio, hora_fin, duracion, dias,
+                    json.dumps(horarios, ensure_ascii=False),
                     current_user.id, current_user.id,
                 ),
             )
@@ -379,6 +483,8 @@ def facturacion_citas_qr():
         (tenant_id,),
         fetch='all',
     ) or []
+    for enlace in enlaces:
+        enlace['horario_resumen'] = resumen_horarios(enlace)
     empresa = execute_query(
         'SELECT nombre FROM empresas WHERE id=%s', (tenant_id,),
     ) or {}
@@ -389,6 +495,7 @@ def facturacion_citas_qr():
         url_creada=url_creada,
         empresa_nombre=empresa.get('nombre', ''),
         agenda_restringida=bool(medico_restringido),
+        dias_qr=DIAS_QR,
     )
 
 

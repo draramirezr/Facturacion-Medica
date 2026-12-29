@@ -436,7 +436,8 @@
                             <input type="checkbox" class="checkbox-custom paciente-check" 
                                    value="{{ paciente['id'] }}" 
                                    data-monto="{{ monto_paciente }}"
-                                   data-csp-change="calcularTotal">
+                                   data-csp-change="calcularTotal"
+                                   {% if paciente['id'] in ids_preseleccionados %}checked{% endif %}>
                         </td>
                         <td>{{ paciente['nss'] }}</td>
                         <td><strong>{{ paciente['paciente_nombre_completo'] }}</strong></td>
@@ -499,6 +500,7 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     });
+    calcularTotal();
 });
 
 function aplicarFiltros() {

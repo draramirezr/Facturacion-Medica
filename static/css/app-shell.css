@@ -1257,6 +1257,18 @@ html[data-color-mode="dark"] .ars-chat-online {
     text-align: center;
 }
 
+.patient-search__create {
+    display: block;
+    margin: 0 12px 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--primary-color) 14%, var(--ars-shell-surface, #fff));
+    color: var(--primary-dark, var(--primary-color));
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+
 /* Impresión global: conservar únicamente el contenido del documento. */
 @media print {
     .ars-sidebar,

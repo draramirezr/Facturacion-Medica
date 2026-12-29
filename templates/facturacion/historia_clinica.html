@@ -41,7 +41,8 @@
     .hc-col-visits { width: 22%; }
     .hc-col-action { width: 36%; }
     .hc-actions { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: .45rem; flex-wrap: nowrap; }
-    .hc-actions .btn-hc-nueva {
+    .hc-actions .btn-hc-nueva,
+    .hc-actions .btn-hc-consultar {
         width: 36px !important;
         min-width: 36px !important;
         max-width: 36px !important;
@@ -55,7 +56,8 @@
         flex: 0 0 36px !important;
         border-radius: 10px !important;
     }
-    .hc-actions .btn-hc-nueva i { margin: 0 !important; font-size: .85rem; }
+    .hc-actions .btn-hc-nueva i,
+    .hc-actions .btn-hc-consultar i { margin: 0 !important; font-size: .85rem; }
     .hc-name { font-weight: 800; color: var(--ars-shell-text); }
     .hc-meta { display: block; margin-top: .15rem; color: var(--ars-shell-muted); font-size: .72rem; }
     .hc-notice { margin: .75rem 1rem .25rem; padding: .65rem .85rem; border-left: 4px solid var(--primary-color); border-radius: 8px; background: {{ tema.primary }}12; color: var(--ars-shell-text); font-size: .85rem; }
@@ -83,23 +85,32 @@
     <div class="hc-hero d-flex justify-content-between align-items-start flex-wrap gap-3">
         <div>
             <h1 class="mb-1"><i class="fas fa-notes-medical me-2"></i>{% if modo_crear %}Nueva historia clínica{% elif historias_restringidas %}Mis Historias Clínicas{% else %}Historia Clínica{% endif %}</h1>
-            <p class="text-muted mb-0">{% if modo_crear %}Seleccione el paciente para crear su historia clínica.{% elif historias_restringidas %}Consulta las historias clínicas realizadas por ti.{% else %}Busque un paciente para consultar o agregar información a su expediente clínico.{% endif %}</p>
+            <p class="text-muted mb-0">{% if modo_crear %}Busque un paciente existente o cree uno nuevo para abrir su historia clínica.{% elif historias_restringidas %}Consulta las historias clínicas realizadas por ti.{% else %}Busque un paciente para consultar o agregar información a su expediente clínico.{% endif %}</p>
         </div>
+        <div class="d-flex flex-wrap gap-2">
         {% if puede_crear_historia and not modo_crear %}
         <a class="btn btn-primary" href="{{ url_for('facturacion_historia_clinica_nueva_inicio') }}">
             <i class="fas fa-plus me-2"></i>Nueva historia clínica
         </a>
         {% elif modo_crear %}
+        {% if puede_crear_paciente %}
+        <a class="btn btn-primary" href="{{ url_for('facturacion_pacientes_nuevo', continuar='historia_clinica') }}">
+            <i class="fas fa-user-plus me-2"></i>Nuevo paciente
+        </a>
+        {% endif %}
         <a class="btn btn-outline-primary" href="{{ url_for('facturacion_historia_clinica') }}">
             <i class="fas fa-arrow-left me-2"></i>Volver
         </a>
         {% endif %}
+        </div>
     </div>
 
     <form class="hc-search" method="GET" action="{{ url_for('facturacion_historia_clinica_nueva_inicio' if modo_crear else 'facturacion_historia_clinica') }}">
         <label class="form-label" for="search">Buscar paciente</label>
         <div class="d-flex gap-2 align-items-center">
-            <div class="patient-search flex-grow-1" data-patient-directory-search data-endpoint="{{ url_for('api_buscar_pacientes') }}">
+            <div class="patient-search flex-grow-1" data-patient-directory-search data-endpoint="{{ url_for('api_buscar_pacientes') }}"
+                 {% if modo_crear %}data-abrir-historia="{{ url_for('facturacion_historia_clinica_nueva', paciente_id=1)|replace('/paciente/1/nueva', '/paciente/__id__/nueva') }}"{% endif %}
+                 {% if modo_crear and puede_crear_paciente %}data-crear-paciente="{{ url_for('facturacion_pacientes_nuevo', continuar='historia_clinica') }}"{% endif %}>
                 <div class="patient-search__control">
                     <input class="form-control patient-search__input" type="search" id="search" name="search"
                            value="{{ search }}" autocomplete="off"
@@ -125,7 +136,7 @@
                     <th class="hc-col-name">Nombre</th>
                     <th class="hc-col-phone">Teléfono</th>
                     <th class="hc-col-visits">Consultas</th>
-                    <th class="hc-col-action"></th>
+                    <th class="hc-col-action">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -146,15 +157,13 @@
                     <td class="hc-col-action">
                         <div class="hc-actions">
                             {% if puede_crear_historia %}
-                            <a class="btn btn-primary btn-hc-nueva" href="{{ url_for('facturacion_historia_clinica_nueva', paciente_id=paciente['id']) }}" title="Nueva historia" aria-label="Nueva historia">
+                            <a class="btn btn-primary btn-hc-nueva" href="{{ url_for('facturacion_historia_clinica_nueva', paciente_id=paciente['id']) }}" title="Adicionar" aria-label="Adicionar">
                                 <i class="fas fa-plus"></i>
                             </a>
                             {% endif %}
-                            {% if not modo_crear %}
-                            <a class="btn btn-accion-editar" href="{{ url_for('facturacion_historia_clinica_expediente', paciente_id=paciente['id']) }}" title="Abrir expediente">
-                                <i class="fas fa-folder-open"></i> Abrir expediente
+                            <a class="btn btn-accion-editar btn-hc-consultar" href="{{ url_for('facturacion_historia_clinica_expediente', paciente_id=paciente['id']) }}" title="Consultar" aria-label="Consultar">
+                                <i class="fas fa-folder-open"></i>
                             </a>
-                            {% endif %}
                         </div>
                     </td>
                 </tr>
@@ -162,7 +171,16 @@
             </tbody>
         </table>
         {% else %}
-        <div class="hc-empty">No se encontraron pacientes.</div>
+        <div class="hc-empty">
+            No se encontraron pacientes.
+            {% if modo_crear and puede_crear_paciente %}
+            <div class="mt-3">
+                <a class="btn btn-primary" href="{{ url_for('facturacion_pacientes_nuevo', continuar='historia_clinica') }}">
+                    <i class="fas fa-user-plus me-2"></i>Crear paciente nuevo
+                </a>
+            </div>
+            {% endif %}
+        </div>
         {% endif %}
     </div>
     {% include "_pagination.html" %}

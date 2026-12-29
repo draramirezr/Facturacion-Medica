@@ -538,6 +538,9 @@ def _listar_pacientes_historia_clinica(modo_crear=False):
         puede_crear_historia=user_has_permission(
             current_user, 'historia_clinica.crear',
         ),
+        puede_crear_paciente=user_has_permission(
+            current_user, 'pacientes.crear',
+        ),
     )
 
 

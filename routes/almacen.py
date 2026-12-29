@@ -146,6 +146,15 @@ def obtener_articulo(articulo_id, tenant_id, bloquear=False):
     return execute_query(sql, (articulo_id, tenant_id))
 
 
+def asegurar_catalogo_base(tenant_id):
+    """Cargar la lista base de productos si el centro médico aún no la tiene."""
+    from services.catalogo_medicamentos import sembrar_medicamentos_tenant
+    try:
+        return sembrar_medicamentos_tenant(tenant_id)
+    except Exception:
+        return 0
+
+
 def validar_datos_articulo(tenant_id, fuente=None, articulo=None):
     """Valida el formulario. En edición el tipo (y por tanto el código) no cambia."""
     form = fuente if fuente is not None else request.form
@@ -157,16 +166,30 @@ def validar_datos_articulo(tenant_id, fuente=None, articulo=None):
             return None, 'Seleccione si es medicamento o material'
     descripcion = sanitize_input(form.get('descripcion', ''), 200)
     if not descripcion:
-        return None, 'La descripción es obligatoria'
-    unidad = sanitize_input(form.get('unidad', ''), 30) or UNIDAD_PREDETERMINADA
+        return None, 'El producto es obligatorio'
+    grupo = sanitize_input(form.get('grupo', ''), 100)
+    presentacion = sanitize_input(
+        form.get('presentacion', '') or form.get('unidad', ''), 80,
+    ) or UNIDAD_PREDETERMINADA
+    unidad = presentacion[:30] or UNIDAD_PREDETERMINADA
     duplicado = execute_query(
         "SELECT id FROM almacen_articulos "
-        "WHERE tenant_id=%s AND tipo=%s AND descripcion=%s AND id<>%s",
-        (tenant_id, tipo, descripcion, articulo['id'] if articulo else 0),
+        "WHERE tenant_id=%s AND tipo=%s AND descripcion=%s "
+        "AND COALESCE(NULLIF(presentacion, ''), unidad)=%s AND id<>%s",
+        (
+            tenant_id, tipo, descripcion, presentacion,
+            articulo['id'] if articulo else 0,
+        ),
     )
     if duplicado:
-        return None, 'Ya existe un artículo de ese tipo con la misma descripción'
-    return {'tipo': tipo, 'descripcion': descripcion, 'unidad': unidad}, None
+        return None, 'Ya existe un artículo de ese tipo con el mismo producto y presentación'
+    return {
+        'tipo': tipo,
+        'descripcion': descripcion,
+        'grupo': grupo,
+        'presentacion': presentacion,
+        'unidad': unidad,
+    }, None
 
 
 def insertar_articulo(tenant_id, datos):
@@ -174,12 +197,13 @@ def insertar_articulo(tenant_id, datos):
     articulo_id = execute_update(
         """
         INSERT INTO almacen_articulos (
-            tenant_id, tipo, numero, codigo, descripcion, unidad,
-            existencia, activo, created_by, updated_by
-        ) VALUES (%s, %s, %s, %s, %s, %s, 0, 1, %s, %s)
+            tenant_id, tipo, numero, codigo, descripcion, grupo, presentacion,
+            unidad, existencia, activo, created_by, updated_by
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 0, 1, %s, %s)
         """,
         (
             tenant_id, datos['tipo'], numero, codigo, datos['descripcion'],
+            datos.get('grupo') or None, datos.get('presentacion') or datos['unidad'],
             datos['unidad'], current_user.id, current_user.id,
         ),
     )
@@ -187,8 +211,9 @@ def insertar_articulo(tenant_id, datos):
 
 
 def articulos_activos(tenant_id):
+    asegurar_catalogo_base(tenant_id)
     return execute_query(
-        "SELECT id, codigo, descripcion, unidad, tipo, existencia "
+        "SELECT id, codigo, descripcion, grupo, presentacion, unidad, tipo, existencia "
         "FROM almacen_articulos WHERE tenant_id=%s AND activo=1 "
         "ORDER BY tipo, descripcion",
         (tenant_id,), fetch='all',
@@ -206,7 +231,7 @@ def bloquear_articulos(tenant_id, articulo_ids):
         return {}
     marcadores = ', '.join(['%s'] * len(ids))
     filas = execute_query(
-        "SELECT id, codigo, descripcion, unidad, tipo, activo, existencia "
+        "SELECT id, codigo, descripcion, grupo, presentacion, unidad, tipo, activo, existencia "
         f"FROM almacen_articulos WHERE tenant_id=%s AND id IN ({marcadores}) "
         "ORDER BY id FOR UPDATE",
         (tenant_id, *ids), fetch='all',
@@ -374,14 +399,14 @@ def detalle_consumo_historia(tenant_id, historia_id):
     """Artículos consumidos (neto) para mostrar en la historia."""
     filas = execute_query(
         """
-        SELECT a.id, a.codigo, a.descripcion, a.unidad, a.tipo,
+        SELECT a.id, a.codigo, a.descripcion, a.grupo, a.presentacion, a.unidad, a.tipo,
                -SUM(m.cantidad) AS cantidad
         FROM almacen_movimientos m
         JOIN almacen_articulos a
           ON a.id=m.articulo_id AND a.tenant_id=m.tenant_id
         WHERE m.tenant_id=%s AND m.historia_emergencia_id=%s
           AND m.tipo IN (%s, %s)
-        GROUP BY a.id, a.codigo, a.descripcion, a.unidad, a.tipo
+        GROUP BY a.id, a.codigo, a.descripcion, a.grupo, a.presentacion, a.unidad, a.tipo
         HAVING -SUM(m.cantidad) > 0
         ORDER BY a.descripcion
         """,
@@ -395,9 +420,10 @@ def detalle_consumo_historia(tenant_id, historia_id):
 def articulos_para_consumo(tenant_id, previo=None):
     """Artículos activos (y los ya consumidos en la historia, aunque se hayan
     desactivado) con lo disponible para esa historia."""
+    asegurar_catalogo_base(tenant_id)
     previo = previo or {}
     sql = (
-        "SELECT id, codigo, descripcion, unidad, tipo, existencia, activo "
+        "SELECT id, codigo, descripcion, grupo, presentacion, unidad, tipo, existencia, activo "
         "FROM almacen_articulos WHERE tenant_id=%s AND (activo=1"
     )
     params = [tenant_id]
@@ -422,6 +448,7 @@ def articulos_para_consumo(tenant_id, previo=None):
 @requiere_plan_centro_medico
 def facturacion_almacen():
     tenant_id = get_current_tenant_id()
+    asegurar_catalogo_base(tenant_id)
     buscar = request.args.get('buscar', '').strip()[:100]
     tipo = request.args.get('tipo', '').strip().upper()
     estado = request.args.get('estado', 'activos').strip()
@@ -429,16 +456,19 @@ def facturacion_almacen():
     orden = request.args.get('orden', 'descripcion').strip()
 
     query = """
-        SELECT a.id, a.tipo, a.codigo, a.descripcion, a.unidad,
-               a.existencia, a.activo
+        SELECT a.id, a.tipo, a.codigo, a.descripcion, a.grupo, a.presentacion,
+               a.unidad, a.existencia, a.activo
         FROM almacen_articulos a
         WHERE a.tenant_id=%s
     """
     params = [tenant_id]
     if buscar:
         patron = f'%{buscar}%'
-        query += " AND (a.codigo LIKE %s OR a.descripcion LIKE %s)"
-        params.extend([patron, patron])
+        query += (
+            " AND (a.codigo LIKE %s OR a.descripcion LIKE %s "
+            "OR a.grupo LIKE %s OR a.presentacion LIKE %s)"
+        )
+        params.extend([patron, patron, patron, patron])
     if tipo in TIPOS_ARTICULO:
         query += " AND a.tipo=%s"
         params.append(tipo)
@@ -482,6 +512,7 @@ def facturacion_almacen():
 @requiere_plan_centro_medico
 def facturacion_almacen_nuevo():
     tenant_id = get_current_tenant_id()
+    asegurar_catalogo_base(tenant_id)
     if request.method == 'POST':
         datos, error = validar_datos_articulo(tenant_id)
         if error:
@@ -528,11 +559,11 @@ def facturacion_almacen_editar(articulo_id):
                 form_data=request.form, etiquetas_tipo=ETIQUETAS_TIPO_ARTICULO,
             )
         execute_update(
-            "UPDATE almacen_articulos SET descripcion=%s, unidad=%s, updated_by=%s "
-            "WHERE id=%s AND tenant_id=%s",
+            "UPDATE almacen_articulos SET descripcion=%s, grupo=%s, presentacion=%s, "
+            "unidad=%s, updated_by=%s WHERE id=%s AND tenant_id=%s",
             (
-                datos['descripcion'], datos['unidad'], current_user.id,
-                articulo_id, tenant_id,
+                datos['descripcion'], datos['grupo'] or None, datos['presentacion'],
+                datos['unidad'], current_user.id, articulo_id, tenant_id,
             ),
         )
         flash(f"Artículo {articulo['codigo']} actualizado", 'success')
@@ -644,6 +675,7 @@ def facturacion_almacen_salida():
 @requiere_plan_centro_medico
 def facturacion_almacen_movimientos():
     tenant_id = get_current_tenant_id()
+    asegurar_catalogo_base(tenant_id)
     articulo_id = validate_int(request.args.get('articulo_id'), min_value=1, default=None)
     tipo = request.args.get('tipo', '').strip().upper()
     desde = _fecha_filtro(request.args.get('desde'))
@@ -679,7 +711,7 @@ def facturacion_almacen_movimientos():
     # El saldo resultante sigue el orden de registro (id), no la fecha.
     movimientos, pagination = execute_paginated_query(query, params, 'm.id DESC')
     articulos = execute_query(
-        "SELECT id, codigo, descripcion, unidad, existencia, activo "
+        "SELECT id, codigo, descripcion, grupo, presentacion, unidad, existencia, activo "
         "FROM almacen_articulos WHERE tenant_id=%s ORDER BY descripcion",
         (tenant_id,), fetch='all',
     ) or []
@@ -706,7 +738,7 @@ def rango_reporte_por_defecto(hoy=None):
 def consultar_reporte_almacen(tenant_id, desde, hasta, tipo=None, estado=None):
     """Existencia actual y movimiento del periodo por artículo."""
     query = """
-        SELECT a.id, a.codigo, a.descripcion, a.tipo, a.unidad, a.activo,
+        SELECT a.id, a.codigo, a.descripcion, a.grupo, a.presentacion, a.tipo, a.unidad, a.activo,
                a.existencia,
                COALESCE(SUM(CASE WHEN m.tipo='ENTRADA'
                                  THEN m.cantidad ELSE 0 END), 0) AS entradas,
@@ -729,7 +761,7 @@ def consultar_reporte_almacen(tenant_id, desde, hasta, tipo=None, estado=None):
     elif estado == 'inactivos':
         query += " AND a.activo=0"
     query += (
-        " GROUP BY a.id, a.codigo, a.descripcion, a.tipo, a.unidad,"
+        " GROUP BY a.id, a.codigo, a.descripcion, a.grupo, a.presentacion, a.tipo, a.unidad,"
         " a.activo, a.existencia ORDER BY a.tipo, a.descripcion"
     )
     filas = execute_query(query, tuple(params), fetch='all') or []
@@ -743,6 +775,8 @@ def consultar_reporte_almacen(tenant_id, desde, hasta, tipo=None, estado=None):
             'id': fila.get('id'),
             'codigo': fila.get('codigo'),
             'descripcion': fila.get('descripcion'),
+            'grupo': fila.get('grupo') or '',
+            'presentacion': fila.get('presentacion') or fila.get('unidad') or UNIDAD_PREDETERMINADA,
             'tipo': fila.get('tipo'),
             'tipo_etiqueta': ETIQUETAS_TIPO_ARTICULO.get(fila.get('tipo'), fila.get('tipo')),
             'unidad': fila.get('unidad') or UNIDAD_PREDETERMINADA,
@@ -766,18 +800,19 @@ def csv_reporte_almacen(filas, totales, desde, hasta):
     escritor = csv.writer(salida)
     escritor.writerow([f'Reporte de almacén del {desde.isoformat()} al {hasta.isoformat()}'])
     escritor.writerow([
-        'Código', 'Descripción', 'Tipo', 'Unidad', 'Estado',
+        'Código', 'Producto', 'Grupo', 'Presentación', 'Tipo', 'Estado',
         'Entradas', 'Salidas', 'Consumo en emergencias', 'Existencia actual',
     ])
     for fila in filas:
         escritor.writerow([
-            fila['codigo'], fila['descripcion'], fila['tipo_etiqueta'],
-            fila['unidad'], 'Activo' if fila['activo'] else 'Desactivado',
+            fila['codigo'], fila['descripcion'], fila.get('grupo') or '',
+            fila.get('presentacion') or fila['unidad'], fila['tipo_etiqueta'],
+            'Activo' if fila['activo'] else 'Desactivado',
             fila['entradas'], fila['salidas'], fila['consumo_emergencias'],
             fila['existencia'],
         ])
     escritor.writerow([
-        'TOTAL', f"{totales['articulos']} artículos", '', '', '',
+        'TOTAL', f"{totales['articulos']} artículos", '', '', '', '',
         totales['entradas'], totales['salidas'],
         totales['consumo_emergencias'], '',
     ])
@@ -790,6 +825,7 @@ def csv_reporte_almacen(filas, totales, desde, hasta):
 @requiere_plan_centro_medico
 def facturacion_reporte_almacen():
     tenant_id = get_current_tenant_id()
+    asegurar_catalogo_base(tenant_id)
     desde_def, hasta_def = rango_reporte_por_defecto()
     desde = _fecha_filtro(request.args.get('desde')) or desde_def
     hasta = _fecha_filtro(request.args.get('hasta')) or hasta_def

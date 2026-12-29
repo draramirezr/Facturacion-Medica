@@ -134,13 +134,28 @@ def facturacion_generar():
             flash('No tienes acceso a uno o más de los recursos seleccionados', 'error')
             return redirect(url_for('facturacion_generar'))
         
+        pacientes_ids = (request.form.get('pacientes_ids') or '').strip()
+        if pacientes_ids:
+            from services.factura_ars_seleccion import seleccion_pendientes_para_factura
+            seleccion, error = seleccion_pendientes_para_factura(
+                tenant_id, [pacientes_ids],
+            )
+            if error:
+                flash(error, 'error')
+                return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+            if int(seleccion['ars_id']) != int(ars_id):
+                flash('Los registros seleccionados deben ser de la misma ARS.', 'error')
+                return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+            pacientes_ids = ','.join(str(item) for item in seleccion['ids'])
+
         # Redirigir al step 2 con los parámetros
         return redirect(url_for('facturacion_generar_step2', 
                               tipo_factura=tipo_factura,
                               ars_id=ars_id, 
                               ncf_id=ncf_id, 
                               medico_factura_id=medico_factura_id,
-                              fecha_factura=fecha_factura))
+                              fecha_factura=fecha_factura,
+                              pacientes_ids=pacientes_ids or None))
     
     tenant_id = get_current_tenant_id()
     
@@ -198,6 +213,27 @@ def facturacion_generar():
     # Obtener fecha actual en formato YYYY-MM-DD
     from datetime import date
     fecha_actual = date.today().strftime('%Y-%m-%d')
+    ars_preseleccionada = None
+    pacientes_ids = ''
+    pacientes_ids_raw = (request.args.get('pacientes_ids') or '').strip()
+    ars_id_raw = request.args.get('ars_id')
+    if pacientes_ids_raw or ars_id_raw:
+        from services.factura_ars_seleccion import seleccion_pendientes_para_factura
+        if pacientes_ids_raw:
+            seleccion, error = seleccion_pendientes_para_factura(
+                tenant_id, [pacientes_ids_raw],
+            )
+            if error:
+                flash(error, 'error')
+                return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+            ars_pedida = validate_int(ars_id_raw, min_value=1, default=None)
+            if ars_pedida and ars_pedida != int(seleccion['ars_id']):
+                flash('Los registros seleccionados deben ser de la misma ARS.', 'error')
+                return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+            ars_preseleccionada = int(seleccion['ars_id'])
+            pacientes_ids = ','.join(str(item) for item in seleccion['ids'])
+        else:
+            ars_preseleccionada = validate_int(ars_id_raw, min_value=1, default=None)
     
     return render_template('facturacion/generar_factura.html', 
                           pendientes=pendientes,
@@ -207,7 +243,9 @@ def facturacion_generar():
                           medico_factura_defecto_id=medico_factura_defecto_id,
                           fecha_actual=fecha_actual,
                           tipo_empresa=tipo_empresa,
-                          ecf_habilitado=ecf_habilitado_para_tenant(tenant_id))
+                          ecf_habilitado=ecf_habilitado_para_tenant(tenant_id),
+                          ars_preseleccionada=ars_preseleccionada,
+                          pacientes_ids=pacientes_ids)
 
 
 @login_required
@@ -259,10 +297,19 @@ def facturacion_generar_step2():
                                   medico_factura_id=medico_factura_id,
                                   fecha_factura=fecha_factura))
         
+        from services.factura_ars_seleccion import seleccion_pendientes_para_factura
+        seleccion, error = seleccion_pendientes_para_factura(tenant_id, pacientes_ids)
+        if error:
+            flash(error, 'error')
+            return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+        if int(seleccion['ars_id']) != int(ars_id):
+            flash('Los registros seleccionados deben ser de la misma ARS.', 'error')
+            return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+
         # Redirigir a vista previa
         return redirect(url_for('facturacion_vista_previa',
                               tipo_factura=tipo_factura,
-                              pacientes_ids=','.join(map(str, pacientes_ids)),
+                              pacientes_ids=','.join(str(item) for item in seleccion['ids']),
                               ars_id=ars_id,
                               ncf_id=ncf_id,
                               medico_factura_id=medico_factura_id,
@@ -354,6 +401,24 @@ def facturacion_generar_step2():
           AND pp.tenant_id = %s
         ORDER BY pp.created_at
     ''', (ars_id, tenant_id), fetch='all') or []
+
+    pacientes_ids_raw = (request.args.get('pacientes_ids') or '').strip()
+    ids_preseleccionados = []
+    if pacientes_ids_raw:
+        from services.factura_ars_seleccion import seleccion_pendientes_para_factura
+        seleccion, error = seleccion_pendientes_para_factura(
+            tenant_id, [pacientes_ids_raw],
+        )
+        if error:
+            flash(error, 'error')
+            return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+        if int(seleccion['ars_id']) != int(ars_id):
+            flash('Los registros seleccionados deben ser de la misma ARS.', 'error')
+            return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+        ids_preseleccionados = seleccion['ids']
+        pendientes_raw = [
+            fila for fila in pendientes_raw if fila.get('id') in set(ids_preseleccionados)
+        ]
     
     # Procesar los datos para extraer autorización y servicio
     pendientes = []
@@ -384,7 +449,8 @@ def facturacion_generar_step2():
                           fecha_factura=fecha_factura,
                           tipo_factura=tipo_factura,
                           pendientes=pendientes,
-                          medicos=medicos)
+                          medicos=medicos,
+                          ids_preseleccionados=ids_preseleccionados)
 
 
 @login_required
@@ -516,6 +582,15 @@ def facturacion_vista_previa():
         tuple(pacientes_ids) + (tenant_id,),
         fetch='all',
     ) or []
+    if len(pacientes_raw) != len(set(pacientes_ids)):
+        flash('Uno o más registros no están disponibles.', 'error')
+        return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+    if any((p.get('estado') or '').strip().lower() != 'pendiente' for p in pacientes_raw):
+        flash('Solo se pueden facturar registros pendientes.', 'error')
+        return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
+    if any(int(p.get('ars_id') or 0) != int(ars_id) for p in pacientes_raw):
+        flash('Los registros seleccionados deben ser de la misma ARS.', 'error')
+        return redirect(url_for('facturacion_pacientes_pendientes', estado='pendiente'))
     
     # Procesar pacientes
     pacientes = []

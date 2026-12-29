@@ -205,6 +205,12 @@
     <!-- Formulario de Configuración -->
     <form method="POST" id="formConfiguracion" class="form-config">
         <input type="hidden" name="step" value="1">
+        {% if pacientes_ids %}
+        <input type="hidden" name="pacientes_ids" value="{{ pacientes_ids }}">
+        {% endif %}
+        {% if ars_preseleccionada %}
+        <input type="hidden" name="ars_id" value="{{ ars_preseleccionada }}">
+        {% endif %}
         
         <h3 class="csp-u-004">
             <i class="fas fa-cog me-2"></i>
@@ -250,19 +256,24 @@
                 ARS (Administradora de Riesgos de Salud)
                 <span class="required">*</span>
             </label>
-            <select class="form-select" id="ars_id" name="ars_id" required data-csp-change="checkForm,seleccionarNCFporARS">
+            <select class="form-select" id="ars_id"{% if not ars_preseleccionada %} name="ars_id"{% endif %} required data-csp-change="checkForm,seleccionarNCFporARS"{% if ars_preseleccionada %} disabled{% endif %}>
                 <option value="">-- Seleccione una ARS --</option>
                 {% for ars in ars_list %}
                 <option value="{{ ars['id'] }}"
                         data-nombre="{{ ars['nombre'] }}"
-                        data-tipo-ncf="{{ ars.get('tipo_ncf') or '' }}">
+                        data-tipo-ncf="{{ ars.get('tipo_ncf') or '' }}"
+                        {% if ars_preseleccionada and ars['id']|string == ars_preseleccionada|string %}selected{% endif %}>
                     {{ ars['nombre'] }} {% if ars['rnc'] %}(RNC: {{ ars['rnc'] }}){% endif %}
                 </option>
                 {% endfor %}
             </select>
             <small class="text-muted">
                 <i class="fas fa-info-circle"></i>
+                {% if pacientes_ids %}
+                Se facturarán {{ pacientes_ids.split(',')|length }} registro(s) pendiente(s) de esta ARS.
+                {% else %}
                 Solo se mostrarán pacientes pendientes de esta ARS
+                {% endif %}
             </small>
         </div>
 
@@ -428,6 +439,9 @@ function seleccionarNCFporARS() {
 // Verificar al cargar la página
 document.addEventListener('DOMContentLoaded', function() {
     actualizarTipoFactura();
+    if (document.getElementById('ars_id').value) {
+        seleccionarNCFporARS();
+    }
     checkForm();
     
     // Si solo hay un médico habilitado, actualizar info visual

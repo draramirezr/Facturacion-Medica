@@ -237,6 +237,8 @@ def dar_de_alta_empresa(empresa_id, plan='basico', meses=1, crear_factura=True, 
         ''',
         (plan, licencias, hoy, hoy + timedelta(days=dias), empresa_id),
     )
+    from services.catalogo_medicamentos import sembrar_medicamentos_tenant
+    sembrar_medicamentos_tenant(empresa_id)
     factura_id = None
     if crear_factura:
         factura_id = crear_factura_plataforma(
@@ -312,6 +314,8 @@ def activar_demo_solicitud(solicitud_id):
             if not empresa_id:
                 raise RuntimeError('No se pudo crear la empresa demo')
             sembrar_ars_tenant(empresa_id)
+            from services.catalogo_medicamentos import sembrar_medicamentos_tenant
+            sembrar_medicamentos_tenant(empresa_id)
             sembrar_datos_guia_tenant(
                 empresa_id,
                 solicitud['tipo_empresa'],

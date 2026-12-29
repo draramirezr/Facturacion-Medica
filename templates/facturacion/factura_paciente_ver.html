@@ -23,6 +23,8 @@
     .fpv-totales div { display: flex; justify-content: space-between; padding: .2rem 0; }
     .fpv-totales .fpv-gran-total { font-size: 1.15rem; font-weight: 800; border-top: 2px solid var(--ars-shell-text, #172033); margin-top: .3rem; padding-top: .4rem; }
     .fpv-pago { margin-top: 1rem; font-size: .84rem; color: var(--ars-shell-muted, #718096); }
+    .fpv-cobro { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 16px; border: 1px solid var(--ars-shell-border, #e8edf3); border-radius: 14px; background: var(--ars-shell-surface, #fff); }
+    .fpv-cobro .form-select, .fpv-cobro .form-control { width: auto; min-width: 160px; flex: 1 1 160px; }
     .fpv-anulada { position: absolute; inset: 40% 0 auto; transform: rotate(-18deg); text-align: center; font-size: 4.5rem; font-weight: 900; color: rgba(220, 38, 38, .14); pointer-events: none; }
     @media (max-width: 640px) { .fpv-datos { grid-template-columns: 1fr; } .fpv-fiscal { text-align: left; } }
     @media print {
@@ -90,16 +92,40 @@
     </div>
 
     <p class="fpv-pago">
+        {% if factura.estado == 'Pendiente' %}
+        <strong>Pendiente de cobro</strong>
+        {% elif factura.estado == 'Pagada' %}
         Pagado con: <strong>{{ factura.metodo_pago or '—' }}</strong>
         {% if factura.referencia_pago %} · Ref. {{ factura.referencia_pago }}{% endif %}
         {% if factura.monto_recibido is not none %}
         · Recibido RD$ {{ factura.monto_recibido|formato_moneda }}
         {% if factura.cambio is not none and factura.cambio > 0 %} · Cambio RD$ {{ factura.cambio|formato_moneda }}{% endif %}
         {% endif %}
+        {% else %}
+        Estado: <strong>{{ factura.estado }}</strong>
+        {% endif %}
         {% if factura.observaciones %}<br>{{ factura.observaciones }}{% endif %}
     </p>
     {% include 'partials/_documento_pie.html' %}
 </article>
+
+{% if factura.estado == 'Pendiente' and can('facturacion.crear') %}
+<div class="container no-print mb-3">
+    <form method="post" action="{{ url_for('factura_paciente_cobrar', factura_id=factura.id) }}" class="fpv-cobro"
+          data-confirm-submit="¿Registrar el cobro de la factura {{ factura.ncf }}?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <strong>Registrar cobro</strong>
+        <select class="form-select" name="metodo_pago" required>
+            {% for metodo in metodos %}
+            <option value="{{ metodo }}">{{ metodo }}</option>
+            {% endfor %}
+        </select>
+        <input class="form-control" name="monto_recibido" type="number" min="0" step="0.01" placeholder="Monto recibido">
+        <input class="form-control" name="referencia_pago" maxlength="100" placeholder="Referencia (opcional)">
+        <button class="btn btn-primary" type="submit">Registrar cobro</button>
+    </form>
+</div>
+{% endif %}
 
 {% if factura.estado != 'Anulada' and can('facturacion.anular') %}
 <div class="container no-print mb-5">

@@ -32,7 +32,7 @@
     <div class="alm-hero d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div>
             <h1 class="h3 mb-1"><i class="fas fa-boxes-stacked me-2"></i>Almacén</h1>
-            <p class="mb-0">Medicamentos y materiales del almacén general. La existencia cambia solo con entradas, salidas y lo usado en emergencias.</p>
+            <p class="mb-0">Lista base de productos del centro médico: producto, grupo y presentación. La existencia cambia solo con entradas, salidas y lo usado en emergencias.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
             {% if can('almacen.movimientos') %}
@@ -54,11 +54,11 @@
 
     <form class="alm-filters" method="GET">
         <div class="row g-3 align-items-end">
-            <div class="col-12 col-lg"><label class="form-label" for="buscar">Buscar</label><input class="form-control" id="buscar" name="buscar" value="{{ filtros.get('buscar','') }}" placeholder="Código o descripción"></div>
+            <div class="col-12 col-lg"><label class="form-label" for="buscar">Buscar</label><input class="form-control" id="buscar" name="buscar" value="{{ filtros.get('buscar','') }}" placeholder="Código, producto, grupo o presentación"></div>
             <div class="col-6 col-lg-2"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo"><option value="">Todos</option>{% for valor, etiqueta in etiquetas_tipo.items() %}<option value="{{ valor }}" {% if filtros.get('tipo') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
             <div class="col-6 col-lg-2"><label class="form-label" for="estado">Estado</label><select class="form-select" id="estado" name="estado">{% for valor, etiqueta in [('activos','Activos'),('inactivos','Desactivados'),('todos','Todos')] %}<option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
             <div class="col-6 col-lg-2"><label class="form-label" for="existencia">Existencia</label><select class="form-select" id="existencia" name="existencia">{% for valor, etiqueta in [('','Todas'),('con','Con existencia'),('sin','Sin existencia')] %}<option value="{{ valor }}" {% if filtros.get('existencia','') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
-            <div class="col-6 col-lg-2"><label class="form-label" for="orden">Ordenar</label><select class="form-select" id="orden" name="orden">{% for valor, etiqueta in [('descripcion','Descripción'),('codigo','Código'),('existencia_asc','Menor existencia'),('existencia_desc','Mayor existencia')] %}<option value="{{ valor }}" {% if filtros.get('orden','descripcion') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
+            <div class="col-6 col-lg-2"><label class="form-label" for="orden">Ordenar</label><select class="form-select" id="orden" name="orden">{% for valor, etiqueta in [('descripcion','Producto'),('codigo','Código'),('existencia_asc','Menor existencia'),('existencia_desc','Mayor existencia')] %}<option value="{{ valor }}" {% if filtros.get('orden','descripcion') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
             <div class="col-12 col-lg-auto"><button class="btn btn-primary alm-filtrar w-100" type="submit"><i class="fas fa-filter me-1"></i>Filtrar</button></div>
         </div>
     </form>
@@ -66,14 +66,15 @@
     <div class="alm-table table-responsive">
         {% if articulos %}
         <table class="table table-hover mb-0">
-            <thead><tr><th>Código</th><th>Descripción</th><th>Tipo</th><th>Unidad</th><th class="num">Existencia</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Código</th><th>Producto</th><th>Grupo</th><th>Presentación</th><th>Tipo</th><th class="num">Existencia</th><th>Estado</th><th>Acciones</th></tr></thead>
             <tbody>
             {% for articulo in articulos %}
             <tr class="{{ '' if articulo['activo'] else 'alm-inactivo' }}">
                 <td class="alm-codigo">{{ articulo['codigo'] }}</td>
                 <td><strong>{{ articulo['descripcion'] }}</strong></td>
+                <td>{{ articulo['grupo'] or '—' }}</td>
+                <td>{{ articulo['presentacion'] or articulo['unidad'] }}</td>
                 <td><span class="alm-chip {{ 'alm-med' if articulo['tipo'] == 'MEDICAMENTO' else 'alm-mat' }}">{{ etiquetas_tipo.get(articulo['tipo'], articulo['tipo']) }}</span></td>
-                <td>{{ articulo['unidad'] }}</td>
                 <td class="num {{ 'alm-cero' if articulo['existencia']|float <= 0 else '' }}">{{ articulo['existencia']|cantidad }}</td>
                 <td><span class="alm-chip {{ '' if articulo['activo'] else 'alm-off' }}">{{ 'Activo' if articulo['activo'] else 'Desactivado' }}</span></td>
                 <td class="text-nowrap">

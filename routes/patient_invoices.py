@@ -1,6 +1,6 @@
 """Rutas de la factura al paciente (Facturación → Paciente)."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from flask import flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
@@ -19,8 +19,26 @@ from services.factura_paciente import (
     anular_factura_paciente,
     cargar_factura_paciente,
     registrar_atencion,
+    registrar_cobro_factura_paciente,
     validar_factura_paciente,
 )
+
+
+def _fecha_filtro(valor):
+    try:
+        return datetime.strptime((valor or '').strip()[:10], '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
+def filtros_listado_facturas_pacientes(args):
+    """Texto y rango de fechas del listado. Si el rango viene al revés, se ordena."""
+    buscar = sanitize_input(args.get('buscar', ''), 120)
+    desde = _fecha_filtro(args.get('desde'))
+    hasta = _fecha_filtro(args.get('hasta'))
+    if desde and hasta and desde > hasta:
+        desde, hasta = hasta, desde
+    return buscar, desde, hasta
 
 
 def _lineas_del_formulario():
@@ -124,7 +142,10 @@ def factura_paciente_nueva():
             if enviadas_ars else ''
         )
         if factura_id:
-            flash(f'Factura emitida y cobrada.{aviso_ars}', 'success')
+            if datos.get('cobrar_ahora'):
+                flash(f'Factura emitida y cobrada.{aviso_ars}', 'success')
+            else:
+                flash(f'Factura emitida. Queda pendiente de cobro.{aviso_ars}', 'success')
             return redirect(url_for('factura_paciente_ver', factura_id=factura_id, imprimir=1))
         # Todo lo cubrió el seguro: no hay nada que cobrarle al paciente.
         flash(f'El paciente no tiene diferencia que pagar.{aviso_ars}', 'success')
@@ -139,7 +160,7 @@ def factura_paciente_nueva():
 @permission_required('facturacion.ver')
 def facturas_pacientes():
     tenant_id = get_current_tenant_id()
-    buscar = sanitize_input(request.args.get('buscar', ''), 120)
+    buscar, desde, hasta = filtros_listado_facturas_pacientes(request.args)
     query = '''
         SELECT id, ncf, fecha_emision, nombre_paciente, cedula_paciente,
                total, estado, metodo_pago, nombre_medico
@@ -151,21 +172,32 @@ def facturas_pacientes():
         patron = f'%{buscar}%'
         query += ' AND (nombre_paciente LIKE %s OR ncf LIKE %s OR cedula_paciente LIKE %s)'
         params += [patron, patron, patron]
+    if desde:
+        query += ' AND fecha_emision >= %s'
+        params.append(desde)
+    if hasta:
+        query += ' AND fecha_emision <= %s'
+        params.append(hasta)
     facturas, pagination = execute_paginated_query(query, params, 'fecha_emision DESC, id DESC')
     hoy = execute_query(
         '''
-        SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS total
+        SELECT
+            SUM(CASE WHEN fecha_emision = %s AND estado <> 'Anulada' THEN 1 ELSE 0 END) AS n,
+            COALESCE(SUM(CASE
+                WHEN estado = 'Pagada' AND COALESCE(fecha_cobro, fecha_emision) = %s
+                THEN total ELSE 0 END), 0) AS total
         FROM facturas
-        WHERE tenant_id=%s AND destinatario=%s AND estado <> 'Anulada'
-          AND fecha_emision = %s
+        WHERE tenant_id=%s AND destinatario=%s
         ''',
-        (tenant_id, DESTINATARIO, date.today()),
+        (date.today(), date.today(), tenant_id, DESTINATARIO),
     ) or {}
     return render_template(
         'facturacion/facturas_pacientes.html',
         facturas=facturas,
         pagination=pagination,
         buscar=buscar,
+        desde=desde.isoformat() if desde else '',
+        hasta=hasta.isoformat() if hasta else '',
         hoy_cantidad=int(hoy.get('n') or 0),
         hoy_total=hoy.get('total') or 0,
     )
@@ -196,8 +228,21 @@ def factura_paciente_ver(factura_id):
         factura=factura,
         centro=centro,
         tipos=TIPOS_COMPROBANTE,
+        metodos=METODOS_PAGO,
         imprimir=request.args.get('imprimir') == '1',
     )
+
+
+@login_required
+@permission_required('facturacion.crear')
+def factura_paciente_cobrar(factura_id):
+    tenant_id = get_current_tenant_id()
+    try:
+        registrar_cobro_factura_paciente(tenant_id, factura_id, request.form)
+        flash('Cobro registrado. La factura quedó pagada.', 'success')
+    except FacturaPacienteError as error:
+        flash(str(error), 'error')
+    return redirect(url_for('factura_paciente_ver', factura_id=factura_id))
 
 
 @login_required
@@ -280,6 +325,11 @@ def register_patient_invoice_routes(app):
     app.add_url_rule(
         '/facturacion/pacientes/facturas/<int:factura_id>/anular',
         endpoint='factura_paciente_anular', view_func=factura_paciente_anular,
+        methods=['POST'],
+    )
+    app.add_url_rule(
+        '/facturacion/pacientes/facturas/<int:factura_id>/cobrar',
+        endpoint='factura_paciente_cobrar', view_func=factura_paciente_cobrar,
         methods=['POST'],
     )
     app.add_url_rule(

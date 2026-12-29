@@ -192,7 +192,7 @@
             <article class="manual-card" id="facturar" data-manual-section>
                 <h2>9. Facturar</h2>
                 <ol>
-                    <li>Las consultas sin factura aparecen en {{ enlace('facturacion.ver', 'facturacion_pacientes_pendientes', 'Factura pendiente ARS') }}.</li>
+                    <li>Las consultas sin factura aparecen en {{ enlace('facturacion.ver', 'facturacion_pacientes_pendientes', 'Factura pendiente ARS') }}. Ahí puede marcar una a una o todas las pendientes de una misma ARS y pasarlas a Nueva factura ARS.</li>
                     <li>Ve a {{ enlace('facturacion.crear', 'facturacion_generar', 'Nueva factura ARS') }}, elige ARS o particular, paciente y servicios.</li>
                     <li>Revisa la vista previa (montos y NCF) y confirma.</li>
                     <li>Si e-CF está activo, ClinicRD arma el comprobante electrónico. Si no, queda la factura interna para imprimir o enviar.</li>
@@ -213,7 +213,7 @@
                 <h2>11. Histórico y vista 360</h2>
                 <ol>
                     <li>{{ enlace('reportes.ver', 'facturacion_historico', 'Histórico') }}: facturas, consultas, citas, emergencias, recetas, licencias y más. Cada pestaña tiene sus filtros.</li>
-                    <li>{{ enlace('facturacion.ver', 'facturas_pacientes', 'Facturas de pacientes') }}: cobros hechos al paciente. Está en Reportes.</li>
+                    <li>{{ enlace('facturacion.ver', 'facturas_pacientes', 'Facturas de pacientes') }}: cobros hechos al paciente. Está en Reportes. Se puede buscar por paciente, cédula, NCF o rango de fechas.</li>
                     <li>La pestaña seleccionada se lee en blanco sobre el color del tema.</li>
                     <li>{{ enlace('historia_clinica.ver', 'facturacion_reporte_pacientes_360', 'Vista 360') }}: el expediente clínico (historias, citas, recetas, licencias). El médico la ve; facturas, pagos y reclamaciones solo quien factura.</li>
                 </ol>

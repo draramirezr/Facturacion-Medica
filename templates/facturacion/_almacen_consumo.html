@@ -9,7 +9,7 @@
             {% set es_seleccionado = seleccionado|string == articulo['id']|string %}
             <option value="{{ articulo['id'] }}" data-unidad="{{ articulo['unidad'] }}" data-disponible="{{ articulo['disponible'] }}"
                     {% if es_seleccionado %}selected{% elif articulo['disponible']|float <= 0 or not articulo['activo'] %}disabled{% endif %}>
-                {{ articulo['codigo'] }} · {{ articulo['descripcion'] }} — disponible {{ articulo['disponible']|cantidad }} {{ articulo['unidad'] }}{% if not articulo['activo'] %} (desactivado){% endif %}
+                {{ articulo['codigo'] }} · {{ articulo['descripcion'] }}{% if articulo.get('presentacion') %} · {{ articulo['presentacion'] }}{% endif %} — disponible {{ articulo['disponible']|cantidad }} {{ articulo['unidad'] }}{% if not articulo['activo'] %} (desactivado){% endif %}
             </option>
             {% endfor %}
         </select>

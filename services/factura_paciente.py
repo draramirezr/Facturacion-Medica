@@ -1,7 +1,7 @@
 """Factura al paciente: diferencia/copago ARS, consulta privada u otros servicios.
 
 Es distinta de la factura a la ARS (consolidada a fin de mes):
-- Se emite en el momento de la atención y se cobra de inmediato.
+- Se emite en el momento de la atención. Queda pendiente hasta que se registre el cobro.
 - Comprobante B02 (consumo) por defecto; B01 (crédito fiscal) si el
   paciente da RNC o cédula. Usa las mismas secuencias NCF de la empresa.
 - Queda marcada con destinatario='PACIENTE' para no mezclarse con
@@ -206,18 +206,27 @@ def validar_factura_paciente(tenant_id, form, lineas):
         if not medico:
             errores.append('Para servicios con seguro indique el médico que atendió')
 
-    if total > 0 and metodo not in METODOS_PAGO:
-        errores.append('Seleccione la forma de pago')
-
+    cobrar_ahora = str(form.get('cobrar_ahora') or '').strip().lower() in (
+        '1', 'true', 'on', 'si', 'sí',
+    )
     monto_recibido = None
-    if total > 0 and metodo == 'Efectivo' and form.get('monto_recibido') not in (None, ''):
-        try:
-            monto_recibido = _monto(form.get('monto_recibido'))
-        except FacturaPacienteError:
-            errores.append('El monto recibido no es válido')
-        else:
-            if monto_recibido < total:
-                errores.append('El monto recibido en efectivo es menor que el total')
+    if total > 0 and cobrar_ahora:
+        if metodo not in METODOS_PAGO:
+            errores.append('Seleccione la forma de pago')
+        if metodo == 'Efectivo':
+            if form.get('monto_recibido') in (None, ''):
+                errores.append('Indique el monto recibido')
+            else:
+                try:
+                    monto_recibido = _monto(form.get('monto_recibido'))
+                except FacturaPacienteError:
+                    errores.append('El monto recibido no es válido')
+                else:
+                    if monto_recibido < total:
+                        errores.append('El monto recibido en efectivo es menor que el total')
+    elif total > 0:
+        metodo = None
+        referencia = None
 
     if errores:
         raise FacturaPacienteError(' · '.join(errores))
@@ -227,8 +236,9 @@ def validar_factura_paciente(tenant_id, form, lineas):
         'tipo_comprobante': tipo,
         'rnc_comprador': rnc or None,
         'razon_social_comprador': razon_social or None,
-        'metodo_pago': metodo,
-        'referencia_pago': referencia,
+        'cobrar_ahora': bool(total > 0 and cobrar_ahora),
+        'metodo_pago': metodo if (total > 0 and cobrar_ahora) else None,
+        'referencia_pago': referencia if (total > 0 and cobrar_ahora) else None,
         'monto_recibido': monto_recibido,
         'lineas': detalle,
         'consultas_ars': consultas_ars,
@@ -240,7 +250,7 @@ def validar_factura_paciente(tenant_id, form, lineas):
 
 
 def emitir_factura_paciente(tenant_id, datos, usuario_id, hoy=None):
-    """Reserva el NCF, guarda la factura pagada y sus líneas. Retorna el id."""
+    """Reserva el NCF y guarda la factura. Queda pendiente si no se registró el cobro."""
     hoy = hoy or date.today()
     tipo = datos['tipo_comprobante']
     with database_transaction():
@@ -278,6 +288,7 @@ def emitir_factura_paciente(tenant_id, datos, usuario_id, hoy=None):
             )
         paciente = datos['paciente']
         medico = datos.get('medico') or {}
+        cobrada = bool(datos.get('cobrar_ahora'))
         factura_id = execute_update(
             '''
             INSERT INTO facturas (
@@ -286,14 +297,14 @@ def emitir_factura_paciente(tenant_id, datos, usuario_id, hoy=None):
                 ars_id, nombre_ars, medico_id, nombre_medico,
                 subtotal, itbis, total, estado, observaciones, created_by,
                 destinatario, rnc_comprador, razon_social_comprador,
-                metodo_pago, referencia_pago, monto_recibido
+                metodo_pago, referencia_pago, monto_recibido, fecha_cobro
             ) VALUES (
                 %s, %s, 'TRADICIONAL', %s, %s,
                 %s, %s, %s, %s,
                 NULL, NULL, %s, %s,
-                %s, 0, %s, 'Pagada', %s, %s,
+                %s, 0, %s, %s, %s, %s,
                 %s, %s, %s,
-                %s, %s, %s
+                %s, %s, %s, %s
             )
             ''',
             (
@@ -301,9 +312,14 @@ def emitir_factura_paciente(tenant_id, datos, usuario_id, hoy=None):
                 paciente['id'], paciente.get('nombre') or '', paciente.get('cedula'),
                 paciente.get('nss'),
                 medico.get('id'), medico.get('nombre'),
-                datos['total'], datos['total'], datos.get('observaciones'), usuario_id,
+                datos['total'], datos['total'],
+                'Pagada' if cobrada else 'Pendiente',
+                datos.get('observaciones'), usuario_id,
                 DESTINATARIO, datos.get('rnc_comprador'), datos.get('razon_social_comprador'),
-                datos['metodo_pago'], datos.get('referencia_pago'), datos.get('monto_recibido'),
+                datos.get('metodo_pago') if cobrada else None,
+                datos.get('referencia_pago') if cobrada else None,
+                datos.get('monto_recibido') if cobrada else None,
+                hoy if cobrada else None,
             ),
         )
         for linea in datos['lineas']:
@@ -358,6 +374,62 @@ def cargar_factura_paciente(tenant_id, factura_id):
         (Decimal(str(recibido)) - total).quantize(CENTAVO) if recibido is not None else None
     )
     return factura
+
+
+def _datos_cobro(form, total):
+    metodo = (form.get('metodo_pago') or '').strip()
+    referencia = (form.get('referencia_pago') or '').strip()[:100] or None
+    errores = []
+    if metodo not in METODOS_PAGO:
+        errores.append('Seleccione la forma de pago')
+    monto_recibido = None
+    if metodo == 'Efectivo':
+        if form.get('monto_recibido') in (None, ''):
+            errores.append('Indique el monto recibido')
+        else:
+            try:
+                monto_recibido = _monto(form.get('monto_recibido'))
+            except FacturaPacienteError:
+                errores.append('El monto recibido no es válido')
+            else:
+                if monto_recibido < total:
+                    errores.append('El monto recibido en efectivo es menor que el total')
+    if errores:
+        raise FacturaPacienteError(' · '.join(errores))
+    return metodo, referencia, monto_recibido
+
+
+def registrar_cobro_factura_paciente(tenant_id, factura_id, form, hoy=None):
+    """Marca como pagada una factura de paciente que seguía pendiente."""
+    hoy = hoy or date.today()
+    with database_transaction():
+        factura = execute_query(
+            '''
+            SELECT id, estado, total FROM facturas
+            WHERE id=%s AND tenant_id=%s AND destinatario=%s
+            FOR UPDATE
+            ''',
+            (factura_id, tenant_id, DESTINATARIO),
+        )
+        if not factura:
+            raise FacturaPacienteError('Factura no encontrada')
+        if factura['estado'] == 'Anulada':
+            raise FacturaPacienteError('La factura está anulada')
+        if factura['estado'] == 'Pagada':
+            raise FacturaPacienteError('La factura ya está pagada')
+        if factura['estado'] != 'Pendiente':
+            raise FacturaPacienteError('Solo se puede cobrar una factura pendiente')
+        total = _monto(factura.get('total'))
+        metodo, referencia, monto_recibido = _datos_cobro(form, total)
+        execute_update(
+            '''
+            UPDATE facturas
+            SET estado='Pagada', metodo_pago=%s, referencia_pago=%s,
+                monto_recibido=%s, fecha_cobro=%s
+            WHERE id=%s AND tenant_id=%s AND destinatario=%s AND estado='Pendiente'
+            ''',
+            (metodo, referencia, monto_recibido, hoy, factura_id, tenant_id, DESTINATARIO),
+        )
 
 
 def anular_factura_paciente(tenant_id, factura_id, motivo, usuario_id):

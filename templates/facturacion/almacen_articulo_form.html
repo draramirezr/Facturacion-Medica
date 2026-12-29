@@ -42,13 +42,17 @@
                 </div>
                 {% endif %}
                 <div class="row g-3">
-                    <div class="col-md-8">
-                        <label class="form-label required" for="descripcion">Descripción</label>
-                        <input class="form-control" id="descripcion" name="descripcion" maxlength="200" required value="{{ form_data.get('descripcion') or '' }}" placeholder="Ej.: Diclofenac 75 mg ampolla">
+                    <div class="col-md-6">
+                        <label class="form-label required" for="descripcion">Producto</label>
+                        <input class="form-control" id="descripcion" name="descripcion" maxlength="200" required value="{{ form_data.get('descripcion') or '' }}" placeholder="Ej.: Acetaminofén">
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="unidad">Unidad</label>
-                        <input class="form-control" id="unidad" name="unidad" maxlength="30" value="{{ form_data.get('unidad') or 'Unidad' }}" placeholder="Unidad, ampolla, caja…">
+                    <div class="col-md-3">
+                        <label class="form-label" for="grupo">Grupo</label>
+                        <input class="form-control" id="grupo" name="grupo" maxlength="100" value="{{ form_data.get('grupo') or '' }}" placeholder="Ej.: Analgésicos">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="presentacion">Presentación</label>
+                        <input class="form-control" id="presentacion" name="presentacion" maxlength="80" value="{{ form_data.get('presentacion') or form_data.get('unidad') or 'Unidad' }}" placeholder="Ej.: Tableta 500 mg">
                     </div>
                 </div>
                 {% if not articulo %}

@@ -268,6 +268,9 @@ def contratar_desde_demo(empresa_id, plan_nuevo, usuario_id=None):
 
     empresa = execute_query('SELECT * FROM empresas WHERE id=%s', (empresa_id,))
     _notificar_soporte_upgrade(empresa, solicitud_id, plan_nuevo, monto, vence)
+    if plan_nuevo == 'empresarial':
+        from services.catalogo_medicamentos import sembrar_medicamentos_tenant
+        sembrar_medicamentos_tenant(empresa_id)
     etiqueta = PLAN_ETIQUETAS.get(plan_nuevo, plan_nuevo)
     return (
         True,
@@ -366,6 +369,9 @@ def solicitar_upgrade_plan(empresa_id, plan_nuevo, usuario_id=None):
         )
 
     _notificar_soporte_upgrade(empresa, solicitud_id, plan_nuevo, monto, vence)
+    if plan_nuevo == 'empresarial':
+        from services.catalogo_medicamentos import sembrar_medicamentos_tenant
+        sembrar_medicamentos_tenant(empresa_id)
     etiqueta = PLAN_ETIQUETAS.get(plan_nuevo, plan_nuevo)
     return (
         True,

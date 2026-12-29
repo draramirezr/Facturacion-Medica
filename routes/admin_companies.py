@@ -479,6 +479,8 @@ def admin_empresas_nueva():
         ),
     )
     sembrar_ars_tenant(empresa_id)
+    from services.catalogo_medicamentos import sembrar_medicamentos_tenant
+    sembrar_medicamentos_tenant(empresa_id)
     sembrar_datos_guia_tenant(
         empresa_id,
         values['tipo_empresa'],
@@ -556,6 +558,8 @@ def admin_empresas_editar(empresa_id):
             values['tipo_empresa'], empresa_id,
         ),
     )
+    from services.catalogo_medicamentos import sembrar_medicamentos_tenant
+    sembrar_medicamentos_tenant(empresa_id)
     from services.company_email_change import solicitar_cambio_correo_empresa
 
     estado, detalle = solicitar_cambio_correo_empresa(

@@ -448,6 +448,7 @@ class CSPAndEndpointTests(unittest.TestCase):
                     return_value=nullcontext(),
                 ),
                 patch.object(auth_routes, 'sembrar_ars_tenant'),
+                patch.object(auth_routes, 'sembrar_medicamentos_tenant'),
                 patch.object(auth_routes, '_asegurar_columnas_activacion'),
                 patch.object(auth_routes, 'sembrar_datos_guia_tenant'),
                 patch.object(auth_routes, 'asegurar_tablas_plataforma'),

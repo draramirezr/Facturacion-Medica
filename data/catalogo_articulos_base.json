@@ -1,0 +1,1903 @@
+{
+  "fuente": "PROMESE/CAL, Listado de Precios en las Farmacias del Pueblo",
+  "anio": 2024,
+  "url": "https://promesecal.gob.do/wp-content/uploads/2026/01/Listado-de-Precios-CSV.csv",
+  "articulos": [
+    {
+      "producto": "Agua Para Inyectable",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Ampolla 10 ml",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Agua Para Inyetable",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Ampolla 5 ml",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Alcohol Isopropílico",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Algodón Torunda",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Funda 7 g",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Bajante De Suero",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Bastón Ajustable de Aluminio Cuatro Apoyos",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Bastón Ajustable de Aluminio un Apoyo",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Bolsa Colectora de Orina 2 L",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Bolsa Colectora de Orina Pediátrica 100 mL",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Cabestrillo Sencillo (L)",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Cabestrillo Sencillo (S)",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Cabestrillo Sencillo Medium",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Catéter E.V. # 18",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Catéter E.V. # 20",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Catéter E.V. # 22",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Catéter E.V. # 24",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Codera Larga Unidad",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Codera Mediana Unidad",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Collarín Blando Largo",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Collarín Blando Mediano",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Collarín Rígido Ajustable Grande",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Espirómetro",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Gasa Precortada 4 X 4 Sobre",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Sobre 10 Unidades",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Guante Examen Medium # 71/2",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Par",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Guantes de Goma Nitrilo talla M C/100 unidad",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Par",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Guantes de Goma, Nitrilo talla L C/100 Unidad",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Par",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Inmovilizador De Muñeca Derecha",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Inmovilizador De Muñeca Izquierda",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Jeringa 10 mL",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Jeringa 3 ml",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Jeringa 5 mL",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Jeringa Insulina",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Mariposita No.21",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Mariposita No.23",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Mariposita No.25",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Mascarilla para Nebulizar Adulto",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Mascarilla para Nebulizar Pediátrica",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Muleta Aluminio Adulto (L)",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Muleta de Aluminio para adolescentes (S)",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Orinal Para Hombre",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Orinal Plástico Desechable para Mujer",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Pañal Desechable (S) 4-10kg",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Pañal Desechable Grande para Adultos (Large)",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Pañal Desechable Mediano para Adulto",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Pañal Desechable Niños (M) 9-15kg",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Pañal Desechable para niños L",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Pañal Desechable Pequeño para Adulto",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Pañal Desechable Recien Nacido 2-5 kg",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Perita De Aspiración Nasal",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Preservativo Masculino",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Rodillera Grande",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Rodillera Mediana",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Rodillera Pequeña",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Sonda Foley 2 Vías No.14",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Sonda Foley 2 Vías No.16",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Termometro digital oral",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Tobillera Grande",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Tobillera Mediana",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Tobillera Mediana Rigida",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Tobillera Pequeña",
+      "grupo": "Insumos Ortopédicos",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Venda Elástica 3\" x 5 Yardas",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Venda Elástica 4\" x 5 Yardas",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Venda Elástica 6\" x 5 Yardas",
+      "grupo": "Insumo Hospitalario",
+      "presentacion": "Unidad",
+      "tipo": "MATERIAL"
+    },
+    {
+      "producto": "Aceite de Higado de Bacalao Emulsión (Vit.A10000UI+D1500UI+Vitc.200mg/5ml) Fco.180ml",
+      "grupo": "Vitaminas",
+      "presentacion": "Frasco 180 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acetaminofen (Paracetamol) 100 mg Supositorio",
+      "grupo": "Analgésico/Antipirético",
+      "presentacion": "Supositorio 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acetaminofen (Paracetamol) Jbe. 125mg/5ml",
+      "grupo": "Analgésico/Antipirético",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acetaminofen+Cafeina",
+      "grupo": "Analgesico-Antimigrañoso",
+      "presentacion": "Tableta 500mg/65 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acetaminofén (Paracetamol)",
+      "grupo": "Analgésico/Antipirético",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acetaminofén (Paracetamol) Gotas Pedatricas 100 mg/ml",
+      "grupo": "Analgésico/Antipirético",
+      "presentacion": "Frasco Gotero 15 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acetato De Medroxiprogesterona Inyección de Liberación Retardada 150 mg/ml",
+      "grupo": "Hormona Contraceptivas",
+      "presentacion": "Vial",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acetilcisteína",
+      "grupo": "Mucolítico",
+      "presentacion": "Ampolla 300 mg/3 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Aciclovir",
+      "grupo": "Antiviral",
+      "presentacion": "Tableta 400 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Aciclovir 200 mg/5 mL Suspensión",
+      "grupo": "Antiviral",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Aciclovir Crema",
+      "grupo": "Antiviral",
+      "presentacion": "Tubo de 5 g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acido Acetilsalicílico 325mg",
+      "grupo": "Analgésico/Antipirético",
+      "presentacion": "Tableta 325 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acido Acetilsalicílico 81mg",
+      "grupo": "Cardiovasculares/Antitrombotico",
+      "presentacion": "Tableta 81 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acido Ascórbico (Vit. C) 500 mg",
+      "grupo": "Vitaminas",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acido Fólico + Vit. B12 (5mg + 500mcg)/ 5mL",
+      "grupo": "Vitaminas",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acido Fólico 5 mg",
+      "grupo": "Vitaminas",
+      "presentacion": "Tableta 5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acido Fólico 5mg/5mL Jarabe",
+      "grupo": "Antianémico",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acido Mefenámico",
+      "grupo": "Antiinflamatorio No Esteroides",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Acido valproico 200 mg/ml Solucion Oral",
+      "grupo": "Anticonvulsivante/Trastorno Bipolar",
+      "presentacion": "Frasco 40 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Albendazol 400 mg (dosis unica)",
+      "grupo": "Antihelmintico/Antiparasitario",
+      "presentacion": "Tableta 400 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Albendazol Suspensión (dosis única)",
+      "grupo": "Antihelmintico/Antiparasitario",
+      "presentacion": "Sobre 400 mg/10 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Albúmina Humana 20%",
+      "grupo": "Sustituto del Plasma",
+      "presentacion": "Frasco 50 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Alendronato",
+      "grupo": "Bifosfonato",
+      "presentacion": "Tableta 70 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Alopurinol 300 mg",
+      "grupo": "Uricosúrico",
+      "presentacion": "Tableta 300 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ambroxol",
+      "grupo": "Mucolítico",
+      "presentacion": "Tableta 30 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ambroxol 15 mg/5mL Jarabe",
+      "grupo": "Mucolítico",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Amikacina",
+      "grupo": "Antibiótico/Aminoglucosido",
+      "presentacion": "Vial 500 mg/2 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Amiodarona",
+      "grupo": "Cardiovasculares/Antiarritmico",
+      "presentacion": "Tableta 200 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Amitriptilína",
+      "grupo": "Antidepresivo/Trastorno del humor",
+      "presentacion": "Tableta 25 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Amlodipina",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 10 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Amlodipina",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Amoxicilina",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Capsula 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Amoxicilina + Ácido Clavulánico",
+      "grupo": "Antibioticos/Betalactámico",
+      "presentacion": "Capsula 500 mg/125 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Amoxicilina 250 mg + Ácido Clavulánico 62.5 mg /5mL",
+      "grupo": "Antibioticos/Betalactámico",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Amoxicilina 250mg/5mL Polvo para Suspensión Frasco 120 mL",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Antiespasmodico N-Butil Hioscina-Bromuro de Hioscina",
+      "grupo": "Antiespasmódico",
+      "presentacion": "Tableta 10 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Antiespasmódico (N-Butil Bromuro-Hioscina) 20 mg/1 ml",
+      "grupo": "Antiespasmódico",
+      "presentacion": "Ampolla",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Antigripal",
+      "grupo": "Antigripal",
+      "presentacion": "Tableta",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Antigripal (con Dextrometorfan 10 mg)",
+      "grupo": "Antigripal",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Atenolol",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Atenolol",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Atenolol + Clortalidona",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 50 mg/12.5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Atenolol + Clortalidona 100 mg / 25 mg",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 100mg/25mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Azitromicina",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Capsula 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Azitromicina 200 mg/5mL Polvo para Suspensión",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Frasco 30 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Betahistina",
+      "grupo": "Antivertiginosos",
+      "presentacion": "Tableta 6 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Betametasona 0.1% Crema",
+      "grupo": "Antiinflamatorio Esteroideo",
+      "presentacion": "Tubo 15 g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Bismuto Subsalicilato Suspension Oral",
+      "grupo": "Antidiarreico",
+      "presentacion": "Frasco 100 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Bisoprolol",
+      "grupo": "Cardiovasculares/Antianginoso",
+      "presentacion": "Tableta 2.5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Bisoprolol",
+      "grupo": "Cardiovasculares/Antianginoso",
+      "presentacion": "Tableta 5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Budesonida 100 mcg/Inhalaion",
+      "grupo": "Antiinflamatorio Esteroideo",
+      "presentacion": "Frasco Spray",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Calamina Locion 0.15%",
+      "grupo": "Emoliente Cutaneo",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Calcio Carbonato 600 mg + Vit. D3 400UI",
+      "grupo": "Vitaminas",
+      "presentacion": "Tableta 600mg/400 UI",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Candesartan",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 16 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Candesartan",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 32 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Captoprilo",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Carbamacepina",
+      "grupo": "Trastorno Bipolar",
+      "presentacion": "Tableta 200 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Carbonato de Litio",
+      "grupo": "Trastorno Bipolar",
+      "presentacion": "Tableta 300 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Carvedilol",
+      "grupo": "Cardiovasculares/Antianginoso",
+      "presentacion": "Tableta 12.5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Carvedilol",
+      "grupo": "Cardiovasculares/Antianginoso",
+      "presentacion": "Tableta 25 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Carvedilol",
+      "grupo": "Cardiovasculares/Antianginoso",
+      "presentacion": "Tableta 6.25 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Cefalexina",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Capsula 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Cefalexina 250 mg/5mL Suspensión",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ceftriazona 1g",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Vial",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Cetirizina",
+      "grupo": "Antihistamínico",
+      "presentacion": "Tableta 10 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Cetirizina Jbe.5mg/5ml",
+      "grupo": "Antihistamínico",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ciprofloxacina",
+      "grupo": "Antibiótico/Quinolonas",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Citicolina",
+      "grupo": "Psicoestimulante, Neuroprotector, Nootropico",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Claritromicina",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Claritromicina 250 mg/5mL Suspension",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Clindamicina",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Capsula 300 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Clindamicina Óvulo",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Ovulo 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Clopidogrel",
+      "grupo": "Cardiovasculares/Antiagregante Plaquetario",
+      "presentacion": "Tableta 75 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Clorpromazina",
+      "grupo": "Antipsicoticos",
+      "presentacion": "Tableta 100m",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Clorpromazina",
+      "grupo": "Antipsicoticos",
+      "presentacion": "Tableta 200 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Clorpromazina",
+      "grupo": "Antipsicoticos",
+      "presentacion": "Tableta 25 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Cloruro de Sodio 6.5 mg/ mL Gotas Nasales",
+      "grupo": "FLuidificante, Descongestionante",
+      "presentacion": "Frasco Gotero 15 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Clotrimazol 1% Crema",
+      "grupo": "Antifungicos",
+      "presentacion": "Tubo 30g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Clotrimazol 1% Solucion",
+      "grupo": "Antifungicos",
+      "presentacion": "Frasco Gotero 20 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Clotrimazol Ovulos",
+      "grupo": "Antifungicos",
+      "presentacion": "Ovulo 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Complejo B (Vit.B1 100 mg, B2 10 mg, B6 10mg, Nicotinamida",
+      "grupo": "Vitaminas",
+      "presentacion": "Vial 10 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Complejo B (Vit.B1 15mg + B2 1mg + B6 2.6mg + B12 2mcg + Nicotinamida 10mg)",
+      "grupo": "Vitaminas",
+      "presentacion": "Tableta",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Complejo B (Vit.B1 50 mg + B6 50 mg + B12 200mcg ) 15 mL Jbe",
+      "grupo": "Vitaminas",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Decanoato de Flufenazina",
+      "grupo": "Antipsicótico",
+      "presentacion": "Ampolla 25 mg/ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Deflazacort 6 mg Tableta Blíster",
+      "grupo": "Corticosteroide",
+      "presentacion": "Unidad",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Dexametasona",
+      "grupo": "Antiinflamatorio Esteroideo",
+      "presentacion": "Tableta 0.5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "DEXAMETASONA",
+      "grupo": "Antiinflamatorio Esteroideo",
+      "presentacion": "Tableta 4 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Dexametasona Fosfato Sódico Iny. IM-IV",
+      "grupo": "Antiinflamatorio Esteroideo",
+      "presentacion": "Ampolla 4 mg/ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Dextrosa al 50% i.v.",
+      "grupo": "Soluciones Correctoras Desordenes de Agua, Electrolitos, y Acido Base",
+      "presentacion": "Vial 20 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Diclofenac Sódico",
+      "grupo": "Antiinflamatorio No Esteroides",
+      "presentacion": "Ampolla 75 mg/3 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Diclofenaco Dietilamonio1.16% Gel",
+      "grupo": "Antiinflamatorio No Esteroides",
+      "presentacion": "Tubo 20 g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Diclofenaco Sodico",
+      "grupo": "Antiinflamatorio No Esteroides",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Dicloxacilina",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Capsula 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Difenhidramina",
+      "grupo": "Antihistamínico",
+      "presentacion": "Tableta 25 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Difenhidramina 10 mg/ml",
+      "grupo": "Antihistamínico",
+      "presentacion": "Ampolla 2 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Difenhidramina 12.5 mg/5mL",
+      "grupo": "Antihistamínico",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Digoxina",
+      "grupo": "Cardiovasculares/Antiarritmicos",
+      "presentacion": "Tableta 0.25 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Dimenhidrinato",
+      "grupo": "Antihistamínico",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Dimenhidrinato 15 mg/5 ml Jarabe",
+      "grupo": "Antihistamínico",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Doxiciclina",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Capsula 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Enalapril Maleato",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 10 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Enalapril Maleato",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 20 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Eritromicina 250 mg/5 mL",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Eritromicina Estearato",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Eritropoyetina Humana Jeringa Precargada",
+      "grupo": "Antianémico",
+      "presentacion": "Ampolla 4000 UI/0.3 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Eritropoyetina Humana Liofilizada",
+      "grupo": "Antianémico",
+      "presentacion": "Vial",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Espironolactona",
+      "grupo": "Cardiovasculares/Diurético",
+      "presentacion": "Tableta 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Espironolactona",
+      "grupo": "Cardiovasculares/Diurético",
+      "presentacion": "Tableta 25 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Estrogenos Conjugados",
+      "grupo": "Hormonas Estrogenas",
+      "presentacion": "Tableta 0.625 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Etinilestradiol + Levonorgestrel",
+      "grupo": "Hormonas Contraceptivas",
+      "presentacion": "Tableta 30mcg/150 mcg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Fenitoina Sodica 125 mg/5mL Susp. Oral",
+      "grupo": "Antiepiléptico",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Fenitoína Sódica",
+      "grupo": "Antiepiléptico",
+      "presentacion": "Tableta 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Fluconazol",
+      "grupo": "Antifungicos",
+      "presentacion": "Capsula 150 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Fluconazol 50 mg/5mL Susp. Oral",
+      "grupo": "Antifungicos",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Fluoxetina",
+      "grupo": "Antidepresivo/Trastorno del humor",
+      "presentacion": "Tableta 20 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Fosfomicina",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Fosfomicina 250 mg/5ml Susp. Oral",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Furosemida",
+      "grupo": "Cardiovasculares/Diurético",
+      "presentacion": "Tableta 40 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Gentamicina 3mg/ml Gotas Oftalmicas",
+      "grupo": "Aminoglucósidos",
+      "presentacion": "Frasco Gotero 5 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Gentamicina Sulfato 40 mg/mL",
+      "grupo": "Aminoglucósidos",
+      "presentacion": "Ampolla 8 mg/2 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Glibenclamida 5 mg",
+      "grupo": "Insulinas y otros Hipoglucemiante",
+      "presentacion": "Tableta 5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Gotas Oticas (Polimixina+Neomicina)",
+      "grupo": "Antibiotico, Anestesico, Antimicotico",
+      "presentacion": "Frasco Gotero 10 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Griseofulvina",
+      "grupo": "Antifungicos",
+      "presentacion": "Tableta 500mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Haloperidol",
+      "grupo": "Psicoterapéuticos",
+      "presentacion": "Tableta 10mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Haloperidol",
+      "grupo": "Psicoterapéuticos",
+      "presentacion": "Tableta 5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Haloperidol Gotas 2 mg/mL",
+      "grupo": "Psicoterapéuticos",
+      "presentacion": "Frasco Gotero 15 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Heparina",
+      "grupo": "Anticoagulane",
+      "presentacion": "Vial 5000 UI/5 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Hidralacina Clorhidrato",
+      "grupo": "Cardiovasculares/Diurético",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Hidroclorotiazida",
+      "grupo": "Cardiovasculares/Diurético",
+      "presentacion": "Tableta 25 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Hidroclorotiazida",
+      "grupo": "Cardiovasculares/Diurético",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Hidrocortisona 1% Pomada",
+      "grupo": "Antiinflamatorio Esteroideo",
+      "presentacion": "Tubo 15 g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Hidrocortisona 100 mg",
+      "grupo": "Antiinflamatorio Esteroideo",
+      "presentacion": "Vial",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Hidroxido de Aluminio +hidroxido de Magnesio Gel +Simeticona Suspension",
+      "grupo": "Antiacido Antiflatulento",
+      "presentacion": "Sobre ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Hierro Sacarosa",
+      "grupo": "Antianémico",
+      "presentacion": "Ampolla 100 mg/5 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ibuprofeno",
+      "grupo": "Antiinflamatorio No Esteroides",
+      "presentacion": "Tableta 400",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ibuprofeno",
+      "grupo": "Antiinflamatorio No Esteroides",
+      "presentacion": "Tableta 600 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ibuprofeno 200mg/5ml Suspension",
+      "grupo": "Antiinflamatorio No Esteroides",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Imipramina Clorhidrato",
+      "grupo": "Antidepresivo/Trastorno del humor",
+      "presentacion": "Tableta 25 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Inmunoglobulina Antitetánica (Humana)",
+      "grupo": "Antitetanica",
+      "presentacion": "Vial 250 UI/ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Insulina Glargina Recombinante 100 UI/mL Jeringa Precargada",
+      "grupo": "Insulinas y otros Hipoglucemiante",
+      "presentacion": "Ampolla Multidosis",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Insulina Intermedia NPH 100 UI/mL Vial 10 mL",
+      "grupo": "Insulinas y otros Hipoglucemiante",
+      "presentacion": "Vial 10 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Insulina Mixta 70/30 100 UI/mL Vial 10 mL",
+      "grupo": "Insulinas y otros Hipoglucemiante",
+      "presentacion": "Vial 10 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Insulina Regular (Cristalina) 100 UI/mL Vial 10mL",
+      "grupo": "Insulinas y otros Hipoglucemiante",
+      "presentacion": "Vial 10 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ipratropio Bromuro 0.900 mcg/ml Sol. Para Nebulizar",
+      "grupo": "Antiasmatico",
+      "presentacion": "Ampolla",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Irbesartan",
+      "grupo": "Antihipertensivo",
+      "presentacion": "Tableta 150 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Itraconazol",
+      "grupo": "Antifungicos",
+      "presentacion": "Capsula 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Jabón Antiséptico (Benzalconio) Pasta 100 g",
+      "grupo": "Desinfectantes/Antiséptico",
+      "presentacion": "Unidad",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Jabón de Avena Pasta de 100 g",
+      "grupo": "Desinfectantes/Antiséptico",
+      "presentacion": "Unidad",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Jabón de Azufre 10% Pasta de 100 gr.",
+      "grupo": "Desinfectantes/Antiséptico",
+      "presentacion": "Unidad",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ketoconazol 2% Champú",
+      "grupo": "Antifungicos",
+      "presentacion": "Frasco 100 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ketoconazol 2% Crema",
+      "grupo": "Antifungicos",
+      "presentacion": "Tubo 30 g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Lactulosa 66.7 g/100 mL",
+      "grupo": "Laxante Osmotico",
+      "presentacion": "Frasco 240 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Levodopa + Benserazida",
+      "grupo": "Antiparkinsonianos",
+      "presentacion": "Tableta 200 mg+50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Levofloxacina",
+      "grupo": "Antibiótico/Quinolonas",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Levotiroxina",
+      "grupo": "Hormona Tiroidea",
+      "presentacion": "Tableta 0.1 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Levotiroxina",
+      "grupo": "Hormona Tiroidea",
+      "presentacion": "Tableta 25mcg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Levotiroxina",
+      "grupo": "Hormona Tiroidea",
+      "presentacion": "Tableta 50 mcg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Lisinopril",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 10 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Lisinopril",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 20 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Loratadina",
+      "grupo": "Antihistamínico",
+      "presentacion": "Tableta 10 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Loratadina 5 mg/5mL Jarabe",
+      "grupo": "Antihistamínico",
+      "presentacion": "Frasco 90 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Losartan",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Losartán Potásico",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Mebendazol",
+      "grupo": "Antihelmintico/Antiparasitario",
+      "presentacion": "Blíster 6 tableta",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Mebendazol",
+      "grupo": "Antihelmintico/Antiparasitario",
+      "presentacion": "Frasco 30 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Mecobalamina",
+      "grupo": "Vitaminas",
+      "presentacion": "Tableta 500 m cg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metformina",
+      "grupo": "Insulinas y otros Hipoglucemiante",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metformina",
+      "grupo": "Insulinas y otros Hipoglucemiante",
+      "presentacion": "Tableta 8850 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metil-Dopa",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metildopa",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 250 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metoclopramida",
+      "grupo": "Antiemético",
+      "presentacion": "Tableta 10 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metoprolol",
+      "grupo": "Cardiovasculares Antianginosos",
+      "presentacion": "Tableta 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metoprolol",
+      "grupo": "Cardiovasculares Antianginosos",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metronidazol",
+      "grupo": "Amebicida",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metronidazol + Diyodohidroxiquinoleina",
+      "grupo": "Antihelmintico/Antiparasitario",
+      "presentacion": "Tableta 400 mg/200 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metronidazol + Diyodohidroxiquinoleina 400mg + 200mg",
+      "grupo": "Antihelmintico/Antiparasitario",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Metronidazol Benzoato 200mg/5ml Susp. Oral",
+      "grupo": "Amebicida",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Muletas De Aluminio Grandes Para Adultos XL",
+      "grupo": "Vitaminas",
+      "presentacion": "Unidad",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Mult. Lactante Sin Estim(Vit.A1500UI,D 400UI,C 35mg,B1 0.5mg,B2 0.5mg,B6 Niacinamina 8mg)",
+      "grupo": "Vitaminas",
+      "presentacion": "Frasco Gotero 15 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Multivitaminas Prenatales",
+      "grupo": "Vitaminas",
+      "presentacion": "Capsula",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Nafazolina 0.1% Solución Oftálmica",
+      "grupo": "Descongestivo ocular",
+      "presentacion": "Frasco Gotero 10ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Naproxeno",
+      "grupo": "Antiinflamatorio No Esteroides",
+      "presentacion": "Tableta 550 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Nifedipina",
+      "grupo": "Antioxitocico",
+      "presentacion": "Tableta 10 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Nifedipina",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 20 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Nistatina 100,000 UI Óvulos Unid",
+      "grupo": "Antifungicos",
+      "presentacion": "Óvulos 100,000 UI",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Nistatina 100,000 UI/ mL Suspensión Frasco 30 mL",
+      "grupo": "Antifungicos",
+      "presentacion": "Frasco 30 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Nitrofurantoina (Macrocristales)",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Cápsula 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Nitrofurazona 0.2% Pomada",
+      "grupo": "Antiinfeccioso-Antisepticono",
+      "presentacion": "Tubo 30 g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Olanzapina",
+      "grupo": "Antipsicótico",
+      "presentacion": "Tableta 10 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Olanzapina",
+      "grupo": "Antipsicótico",
+      "presentacion": "Tableta 5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Omeprazol",
+      "grupo": "Antiulceroso",
+      "presentacion": "Tableta 20 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Oxido de Zinc",
+      "grupo": "Emoliente Cutáneo",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Penicilina G Benzatínica 1.2",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Vial",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Penicilina G. Benzatínica 2,400,000 UI",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Vial",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Penicilina G. Benzatínica 600,000 UI",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Vial",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Penicilina G.Procaínica 4,00,000 UI .",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Vial",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Penicilina G.Procaínica 4,000,000 UI .",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Vial",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Penicilina G.Procaínica 400,000 UI",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Vial",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Permetrina 1% Champú",
+      "grupo": "Escabicida y Pediculicida",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Permetrina 1% Loción",
+      "grupo": "Escabicida y Pediculicida",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Permetrina 5% Crema",
+      "grupo": "Escabicida y Pediculicida",
+      "presentacion": "Tubo 30 tubo",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Prednisona",
+      "grupo": "Antiinflamatorio Esteroideo",
+      "presentacion": "Tableta 20 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Prednisona",
+      "grupo": "Antiinflamatorio Esteroideo",
+      "presentacion": "Tableta 5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Prednisona",
+      "grupo": "Antiinflamatorio Esteroideo",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Pregabalina",
+      "grupo": "Antiepiléptico/Analgésico",
+      "presentacion": "Capsula 300 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Pregabalina",
+      "grupo": "Antiepiléptico/Analgésico",
+      "presentacion": "Capsula75 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Propanolol",
+      "grupo": "Cardiovasculares/Antianginoso",
+      "presentacion": "Tableta 20 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Propranolol",
+      "grupo": "Cardiovasculares/Antianginoso",
+      "presentacion": "Tableta 40 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Proteina Polimerica Modulo Proteico",
+      "grupo": "Nutrición",
+      "presentacion": "Lata 275 g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Proteína Hiperprotética Suplemento Nutricional Líquido",
+      "grupo": "Nutrición",
+      "presentacion": "Frasco 8 Onzas",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Proteína Polimérica con Probiótico",
+      "grupo": "Nutrición",
+      "presentacion": "Lata 400 g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Proteína Polimérica con Probióticos Líquida",
+      "grupo": "Nutrición",
+      "presentacion": "Frasco 8 Onzas",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Proteína Polimérica en Polvo",
+      "grupo": "Nutrición",
+      "presentacion": "Lata 400 g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Proteína Polimérica Líquida",
+      "grupo": "Nutrición",
+      "presentacion": "Frasco 8 Onzas",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Proteína Polimérica para Diabetes Líquida",
+      "grupo": "Nutrición",
+      "presentacion": "Frasco 8 Onzas",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Proteína Poliméricas Hiperprotéica Líquida",
+      "grupo": "Nutrición",
+      "presentacion": "Frasco 8 Onzas",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Quetiapina",
+      "grupo": "Antpsicoticos",
+      "presentacion": "Tableta 100 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Quetiapina",
+      "grupo": "Antpsicoticos",
+      "presentacion": "Tableta 25 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ramipril",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Risperidona",
+      "grupo": "Antpsicoticos",
+      "presentacion": "Tableta 1 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Risperidona",
+      "grupo": "Antpsicoticos",
+      "presentacion": "Tableta 2 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Salbutamol",
+      "grupo": "Antiasmatico",
+      "presentacion": "Tabletan4 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Salbutamol Sulfato 100 mcg/Inhalacion",
+      "grupo": "Antiasmatico",
+      "presentacion": "Frasco Aerosol",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Salbutamol.P/Nebulizar 5mg/ml",
+      "grupo": "Antiasmatico",
+      "presentacion": "Frasco Gotero10 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Sales de Rehidratación Oral",
+      "grupo": "Diarrea/Rehidratación",
+      "presentacion": "Sobre",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Sertralina",
+      "grupo": "Antidepresivo",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Simvastatina",
+      "grupo": "Reguladores de Lipidos",
+      "presentacion": "Tableta 20 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Simvastatina",
+      "grupo": "Reguladores de Lipidos",
+      "presentacion": "Tableta 40 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Solucion Cloruro Dextrosa 0.5% + Cloruro de Sodio 0.33 Frasco 1000 ml",
+      "grupo": "Soluciones Correctoras Desordenes de Agua, Electrolitos, y Acido Base",
+      "presentacion": "Frasco 1000 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Solucion Ringer con Lactato Frasco 1000 ml",
+      "grupo": "Soluciones Correctoras Desordenes de Agua, Electrolitos, y Acido Base",
+      "presentacion": "Frasco 1000 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Solución Cloruro de Sodio 0.9%",
+      "grupo": "Soluciones Correctoras Desordenes de Agua, Electrolitos, y Acido Base",
+      "presentacion": "Frasco 100 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Solución Cloruro Sódico 0.9% Iny. I.V. Fco. 1000 ml",
+      "grupo": "Soluciones Correctoras Desordenes de Agua, Electrolitos, y Acido Base",
+      "presentacion": "Frasco 1000 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Sucralfato Granulado 1 g",
+      "grupo": "Antiulceroso",
+      "presentacion": "Sobre 1 g",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Sulfadiazina Argéntica 1% Crema",
+      "grupo": "Antiinfeccioso-Antisepticono",
+      "presentacion": "Tubo 30 crema",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Sulfato de Zinc",
+      "grupo": "Micronutriente",
+      "presentacion": "Tableta 200 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Sulfato Ferroso",
+      "grupo": "Antianémico",
+      "presentacion": "Frasco 60 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Sulfato Ferroso",
+      "grupo": "Antianémico",
+      "presentacion": "Tableta 300 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Sulfato Ferroso + Ácido Fólico",
+      "grupo": "Antianémico",
+      "presentacion": "Tableta 300 mg/5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Sulfato Ferroso 125 mg/mL Gotas",
+      "grupo": "Antianémico",
+      "presentacion": "Frasco 30 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Tinidazol",
+      "grupo": "Antimicrobiano",
+      "presentacion": "Tableta 500 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Tobramicina 0.3% Gotas Oftálmicas",
+      "grupo": "Antibiótico/Oftálmico",
+      "presentacion": "Frasco Gotero 5 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Trimetoprim-Sulfametoxazol",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Tableta 160 mg/800 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Trimetroprím-Sulfametoxazol (40/200mg) 5 mL",
+      "grupo": "Antibacteriano/Antibioticos",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Valsartán",
+      "grupo": "Cardiovasculares/Antihipertensivo",
+      "presentacion": "Tableta 160 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Verapamil 80 mg",
+      "grupo": "Cardiovasculares/Antianginoso",
+      "presentacion": "Tableta 80 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Vitamina A 50,000 UI",
+      "grupo": "Vitaminas",
+      "presentacion": "Perla 50,000 UI",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Vitamina A Y D(3000 UI + 300 UI)",
+      "grupo": "Vitaminas",
+      "presentacion": "Perla 3,000 /300 UI",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Vitamina E 400 UI",
+      "grupo": "Vitaminas",
+      "presentacion": "Perla 400 UI",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Vitaminas Neurotrópicas +Dexametasona + Dexametasona",
+      "grupo": "Vitaminas",
+      "presentacion": "Ampollas",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Vitaminas y Minerales",
+      "grupo": "Vitaminas",
+      "presentacion": "Capsula",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Warfarina Sódica",
+      "grupo": "Anticoagulante",
+      "presentacion": "Tableta 5 mg",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Yodopovidona Solución al 10%",
+      "grupo": "Desinfectantes/Antiséptico",
+      "presentacion": "Frasco 120 ml",
+      "tipo": "MEDICAMENTO"
+    },
+    {
+      "producto": "Ácido Valpróico",
+      "grupo": "Anticonvulsivante/Trastorno Bipolar",
+      "presentacion": "Tableta 50 mg",
+      "tipo": "MEDICAMENTO"
+    }
+  ]
+}

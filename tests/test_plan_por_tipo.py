@@ -7,6 +7,7 @@ from services.plan_features import (
     error_plan_para_tipo,
     plan_requerido_para_tipo,
     planes_permitidos_para_tipo,
+    tenant_plan_centro_medico,
 )
 
 
@@ -82,6 +83,22 @@ class PlanPorTipoTests(unittest.TestCase):
                 companies._licencias_totales_desde_formulario('basico'),
                 1,
             )
+
+    def test_centro_salud_ve_modulos_de_centro_medico_con_plan_atrasado(self):
+        empresas = {
+            1: {'plan': 'profesional', 'tipo_empresa': 'centro_salud'},
+            2: {'plan': 'profesional', 'tipo_empresa': 'medico'},
+            3: {'plan': 'empresarial', 'tipo_empresa': 'medico'},
+            4: {'plan': 'basico', 'tipo_empresa': 'centro_salud'},
+        }
+        with patch(
+            'services.subscriptions.get_empresa_info',
+            side_effect=lambda tenant_id=None: empresas.get(tenant_id),
+        ):
+            self.assertTrue(tenant_plan_centro_medico(1))
+            self.assertFalse(tenant_plan_centro_medico(2))
+            self.assertTrue(tenant_plan_centro_medico(3))
+            self.assertTrue(tenant_plan_centro_medico(4))
 
     def test_mejora_de_plan_de_centro_a_consultorio_se_rechaza(self):
         import services.plan_upgrades as upgrades

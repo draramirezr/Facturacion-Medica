@@ -117,7 +117,7 @@
     </div>
 
     <form method="post" id="facturaPacienteForm"
-          data-confirm-submit="¿Registrar la atención? Se cobra al paciente lo que le toca y lo del seguro pasa a Estado de Facturación."
+          data-confirm-submit="¿Registrar la atención? La factura queda pendiente si no registra el cobro. Lo del seguro pasa a Estado de Facturación."
           data-consultas-url="{{ url_for('api_consultas_recientes_paciente', paciente_id=0) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="fp-grid">
@@ -232,7 +232,12 @@
 
                 <section class="fp-card">
                     <h2>Cobro</h2>
-                    <div id="fpPago">
+                    <label class="fp-switch mb-2" for="fpCobrarAhora">
+                        <input type="checkbox" id="fpCobrarAhora" name="cobrar_ahora" value="1"
+                               {{ 'checked' if form.get('cobrar_ahora') else '' }}>
+                        <span>Registrar el cobro ahora</span>
+                    </label>
+                    <div id="fpPago" {{ '' if form.get('cobrar_ahora') else 'hidden' }}>
                         <label class="form-label" for="metodo_pago">Forma de pago</label>
                         <select class="form-select" id="metodo_pago" name="metodo_pago">
                             {% for metodo in metodos %}
@@ -260,9 +265,9 @@
                     <p class="fp-sin-cobro mt-2 mb-0" id="fpSinCobro" hidden>
                         El seguro cubre todo: no se emite factura al paciente. Solo se registra lo de la ARS.
                     </p>
-                    <p class="fp-aviso mt-2 mb-3">Servicios de salud exentos de ITBIS. La factura queda pagada al emitirse.</p>
+                    <p class="fp-aviso mt-2 mb-3">Servicios de salud exentos de ITBIS. Si no registra el cobro, la factura queda pendiente.</p>
                     <button type="submit" class="btn btn-primary w-100" id="fpEmitir">
-                        <i class="fas fa-check me-1"></i><span>Emitir y cobrar</span>
+                        <i class="fas fa-check me-1"></i><span>Emitir factura</span>
                     </button>
                 </section>
             </aside>
@@ -271,5 +276,5 @@
 </div>
 
 <template id="fpLineaTpl">{{ linea_servicio({}) }}</template>
-<script src="{{ url_for('static', filename='js/factura-paciente.js') }}?v=3" nonce="{{ csp_nonce }}" defer></script>
+<script src="{{ url_for('static', filename='js/factura-paciente.js') }}?v=4" nonce="{{ csp_nonce }}" defer></script>
 {% endblock %}

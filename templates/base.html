@@ -101,7 +101,7 @@
 
     {% if current_user.is_authenticated %}
     <!-- Shell autenticado ClinicRD -->
-    <link href="{{ url_for('static', filename='css/app-shell.css') }}?v=1.17" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/app-shell.css') }}?v=1.18" rel="stylesheet">
     {% endif %}
     
     <!-- Estilos Críticos Inline - Prevenir FOUC (Flash of Unstyled Content) -->
@@ -1822,7 +1822,7 @@
     {% if current_user.is_authenticated %}
     <script src="{{ url_for('static', filename='js/app-shell.js') }}?v=1.6" defer></script>
     <script src="{{ url_for('static', filename='js/auto-filtros.js') }}?v=2" defer></script>
-    <script src="{{ url_for('static', filename='js/patient-search.js') }}?v=5" defer></script>
+    <script src="{{ url_for('static', filename='js/patient-search.js') }}?v=6" defer></script>
     {% if plan_centro_medico and current_user.mostrar_chat and not es_dueno_software %}
     <script src="{{ url_for('static', filename='js/chat.js') }}?v=2" defer></script>
     {% endif %}

@@ -40,7 +40,7 @@
                         <select class="form-select" id="articulo_id" name="articulo_id" required>
                             <option value="">Seleccione…</option>
                             {% for articulo in articulos %}
-                            <option value="{{ articulo['id'] }}" {% if articulo_valor == articulo['id']|string %}selected{% endif %}>{{ articulo['codigo'] }} · {{ articulo['descripcion'] }} — existencia {{ articulo['existencia']|cantidad }} {{ articulo['unidad'] }}</option>
+                            <option value="{{ articulo['id'] }}" {% if articulo_valor == articulo['id']|string %}selected{% endif %}>{{ articulo['codigo'] }} · {{ articulo['descripcion'] }}{% if articulo.get('presentacion') %} · {{ articulo['presentacion'] }}{% endif %} — existencia {{ articulo['existencia']|cantidad }} {{ articulo['unidad'] }}</option>
                             {% endfor %}
                         </select>
                     </div>

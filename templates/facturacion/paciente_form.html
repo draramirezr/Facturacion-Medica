@@ -105,11 +105,14 @@
                 <i class="fas fa-user me-2"></i>
                 {{ 'Editar Paciente' if es_edicion else 'Nuevo Paciente' }}
             </h1>
-            <p class="text-muted">{{ 'Modifica los datos del paciente' if es_edicion else 'Registra un paciente manualmente' }}</p>
+            <p class="text-muted">{% if es_edicion %}Modifica los datos del paciente{% elif continuar_historia %}Registre al paciente para continuar con su historia clínica.{% else %}Registra un paciente manualmente{% endif %}</p>
         </div>
 
         <div class="form-card">
             <form method="POST">
+                {% if continuar_historia %}
+                <input type="hidden" name="continuar" value="historia_clinica">
+                {% endif %}
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label for="nombre" class="form-label">
@@ -326,7 +329,7 @@
 
 
                 <div class="form-actions right">
-                    <a href="{{ url_for('facturacion_pacientes') }}" class="btn btn-cancelar">
+                    <a href="{{ url_for('facturacion_historia_clinica_nueva_inicio') if continuar_historia else url_for('facturacion_pacientes') }}" class="btn btn-cancelar">
                         <i class="fas fa-times me-2"></i>Cancelar
                     </a>
                     <button type="submit" class="btn btn-guardar">

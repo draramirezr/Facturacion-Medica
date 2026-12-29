@@ -143,8 +143,9 @@ def facturacion_generar_final():
           ON pp.medico_id = m.id AND m.tenant_id = pp.tenant_id
         WHERE pp.id IN ({placeholders}) AND pp.tenant_id = %s
           AND pp.estado = 'Pendiente'
+          AND pp.ars_id = %s
         ORDER BY pp.fecha_servicio
-    ''', tuple(pacientes_ids) + (tenant_id,), fetch='all') or []
+    ''', tuple(pacientes_ids) + (tenant_id, ars_id), fetch='all') or []
     
     if len(pacientes_raw) != len(set(pacientes_ids)):
         flash(

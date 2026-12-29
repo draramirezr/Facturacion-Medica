@@ -18,19 +18,29 @@ MENSAJE_SOLO_AGENDA = (
 )
 
 
-def tenant_plan(tenant_id=None):
+def _empresa_del_tenant(tenant_id=None):
     from core.tenant import get_current_tenant_id
     from services.subscriptions import get_empresa_info
 
     tid = tenant_id if tenant_id is not None else get_current_tenant_id()
     if not tid:
-        return ''
-    empresa = get_empresa_info(tid) or {}
-    return (empresa.get('plan') or '').strip().lower()
+        return {}
+    return get_empresa_info(tid) or {}
+
+
+def tenant_plan(tenant_id=None):
+    return (_empresa_del_tenant(tenant_id).get('plan') or '').strip().lower()
+
+
+def tenant_tipo_empresa(tenant_id=None):
+    return (_empresa_del_tenant(tenant_id).get('tipo_empresa') or '').strip().lower()
 
 
 def tenant_plan_centro_medico(tenant_id=None):
-    return tenant_plan(tenant_id) == PLAN_CENTRO_MEDICO
+    """Almacén, turnos, emergencias y chat: plan Centro médico o tipo centro de salud."""
+    if tenant_plan(tenant_id) == PLAN_CENTRO_MEDICO:
+        return True
+    return tenant_tipo_empresa(tenant_id) == 'centro_salud'
 
 
 def tenant_plan_con_agenda(tenant_id=None):

@@ -393,6 +393,7 @@ def _asegurar_columnas_catalogos(cursor, database):
         ('facturas', 'metodo_pago', 'VARCHAR(20) NULL'),
         ('facturas', 'referencia_pago', 'VARCHAR(100) NULL'),
         ('facturas', 'monto_recibido', 'DECIMAL(10, 2) NULL'),
+        ('facturas', 'fecha_cobro', 'DATE NULL'),
         ('hojas_enfermeria', 'medico_id', 'INT NULL'),
         ('hojas_enfermeria', 'nombre_medico', 'VARCHAR(200) NULL'),
         ('pacientes', 'created_by', 'INT NULL'),
@@ -400,6 +401,9 @@ def _asegurar_columnas_catalogos(cursor, database):
         ('pacientes', 'nota_inactivacion', 'TEXT NULL'),
         ('pacientes', 'inactivado_en', 'DATETIME NULL'),
         ('pacientes', 'inactivado_por', 'INT NULL'),
+        ('almacen_articulos', 'grupo', 'VARCHAR(100) NULL AFTER descripcion'),
+        ('almacen_articulos', 'presentacion', 'VARCHAR(80) NULL AFTER grupo'),
+        ('enlaces_cita_qr', 'horarios_json', 'TEXT NULL AFTER dias_semana'),
     ):
         _asegurar_columna(cursor, database, tabla, columna, definicion)
 
