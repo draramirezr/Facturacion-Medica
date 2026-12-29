@@ -12,21 +12,12 @@ class PlatformMailTests(unittest.TestCase):
     def setUp(self):
         self._env = {
             'RESEND_API_KEY': os.environ.get('RESEND_API_KEY'),
-            'ZEPTOMAIL_API_KEY': os.environ.get('ZEPTOMAIL_API_KEY'),
-            'ZOHO_SMTP_PASSWORD': os.environ.get('ZOHO_SMTP_PASSWORD'),
             'ZOHO_FROM_EMAIL': os.environ.get('ZOHO_FROM_EMAIL'),
-            'PLATFORM_MAIL_MODE': os.environ.get('PLATFORM_MAIL_MODE'),
-            'FLASK_ENV': os.environ.get('FLASK_ENV'),
-            'RAILWAY_ENVIRONMENT': os.environ.get('RAILWAY_ENVIRONMENT'),
-            'RAILWAY_PROJECT_ID': os.environ.get('RAILWAY_PROJECT_ID'),
+            'ZOHO_FROM_NAME': os.environ.get('ZOHO_FROM_NAME'),
         }
         os.environ['ZOHO_FROM_EMAIL'] = 'noreply@clinicrd.com'
-        os.environ['PLATFORM_MAIL_MODE'] = ''
-        os.environ['FLASK_ENV'] = 'development'
-        os.environ.pop('RAILWAY_ENVIRONMENT', None)
-        os.environ.pop('RAILWAY_PROJECT_ID', None)
-        os.environ['ZEPTOMAIL_API_KEY'] = ''
-        os.environ['ZOHO_SMTP_PASSWORD'] = ''
+        os.environ['ZOHO_FROM_NAME'] = 'ClinicRD'
+        os.environ['RESEND_API_KEY'] = ''
 
     def tearDown(self):
         for clave, valor in self._env.items():
@@ -35,11 +26,23 @@ class PlatformMailTests(unittest.TestCase):
             else:
                 os.environ[clave] = valor
 
-    def test_configurado_con_resend_aunque_no_haya_smtp(self):
+    def test_no_configurado_sin_resend(self):
+        self.assertFalse(plataforma_correo_configurado())
+
+    def test_configurado_con_resend(self):
         os.environ['RESEND_API_KEY'] = 're_prueba'
         self.assertTrue(plataforma_correo_configurado())
 
-    def test_resend_es_el_envio_principal(self):
+    def test_sin_clave_no_intenta_otro_proveedor(self):
+        with patch('services.platform_mail.requests.post') as post:
+            ok, detalle = enviar_correo_plataforma(
+                'dra@example.com', 'Asunto', '<p>Hola</p>',
+            )
+        self.assertFalse(ok)
+        self.assertIn('RESEND_API_KEY', detalle)
+        post.assert_not_called()
+
+    def test_resend_es_el_unico_envio(self):
         os.environ['RESEND_API_KEY'] = 're_prueba'
         respuesta = Mock()
         respuesta.status_code = 200
@@ -78,39 +81,12 @@ class PlatformMailTests(unittest.TestCase):
         self.assertEqual(adjunto['filename'], 'factura.pdf')
         self.assertEqual(adjunto['content'], 'JVBERg==')
 
-    def test_si_resend_falla_usa_zeptomail(self):
+    def test_si_resend_falla_no_cae_a_zeptomail(self):
         os.environ['RESEND_API_KEY'] = 're_prueba'
-        os.environ['ZEPTOMAIL_API_KEY'] = 'zepto-prueba'
         fallo = Mock()
         fallo.status_code = 429
         fallo.text = '{"message":"daily quota"}'
         fallo.json.return_value = {'message': 'daily quota'}
-        ok_zepto = Mock()
-        ok_zepto.status_code = 201
-        ok_zepto.text = '{}'
-        with patch(
-            'services.platform_mail.requests.post',
-            side_effect=[fallo, ok_zepto],
-        ) as post:
-            ok, detalle = enviar_correo_plataforma(
-                'dra@example.com', 'Asunto', '<p>Hola</p>',
-            )
-        self.assertTrue(ok)
-        self.assertEqual(detalle, 'Correo enviado')
-        self.assertEqual(post.call_count, 2)
-        self.assertEqual(
-            post.call_args_list[1].args[0],
-            'https://cpaas.zoho.com/v1.1/email',
-        )
-
-    def test_modo_resend_no_cae_a_zeptomail(self):
-        os.environ['RESEND_API_KEY'] = 're_prueba'
-        os.environ['ZEPTOMAIL_API_KEY'] = 'zepto-prueba'
-        os.environ['PLATFORM_MAIL_MODE'] = 'resend'
-        fallo = Mock()
-        fallo.status_code = 403
-        fallo.text = '{"message":"invalid"}'
-        fallo.json.return_value = {'message': 'invalid'}
         with patch('services.platform_mail.requests.post', return_value=fallo) as post:
             ok, detalle = enviar_correo_plataforma(
                 'dra@example.com', 'Asunto', '<p>Hola</p>',
@@ -118,3 +94,4 @@ class PlatformMailTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn('Resend', detalle)
         post.assert_called_once()
+        self.assertEqual(post.call_args.args[0], 'https://api.resend.com/emails')

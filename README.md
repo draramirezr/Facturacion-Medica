@@ -190,8 +190,7 @@ Correo de plataforma (activaciones, contacto, facturas de suscripción, fallback
 
 1. Verificar `clinicrd.com` en Resend (DKIM/SPF).
 2. Variables en `.env` o Railway: `RESEND_API_KEY` y `ZOHO_FROM_EMAIL` (ver `.env.example`).
-3. ZeptoMail (`ZEPTOMAIL_API_KEY`) queda de respaldo si Resend no está configurado.
-4. Cada consultorio puede usar su propio SMTP en **Configuración → Correo del consultorio**.
+3. Los consultorios envían por el mismo Resend de ClinicRD.
 
 ## 🚀 Despliegue a Producción
 

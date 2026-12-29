@@ -32,31 +32,17 @@ class TenantMailTests(unittest.TestCase):
             'smtp_remitente': 'a@b.com',
         }))
 
-    def test_smtp_configurado_no_usa_plataforma_si_falla(self):
+    def test_consultorio_siempre_usa_plataforma(self):
         empresa = {
             'smtp_host': 'smtp.gmail.com',
-            'smtp_remitente': 'a@b.com',
+            'smtp_remitente': 'citas@consultorio.do',
+            'smtp_nombre_remitente': 'Consultorio Demo',
             'smtp_password_cifrado': 'token',
+            'email': 'citas@consultorio.do',
+            'nombre': 'Consultorio Demo',
         }
         with (
             patch('services.tenant_mail.execute_query', return_value=empresa),
-            patch('services.tenant_mail.asegurar_esquema_correo'),
-            patch(
-                'services.tenant_mail._enviar_smtp',
-                return_value=(False, 'Auth failed'),
-            ),
-            patch('services.platform_mail.enviar_correo_plataforma') as plataforma,
-        ):
-            ok, detalle = enviar_correo_consultorio(
-                1, 'paciente@example.com', 'Asunto', '<p>Hola</p>',
-            )
-        self.assertFalse(ok)
-        self.assertEqual(detalle, 'Auth failed')
-        plataforma.assert_not_called()
-
-    def test_sin_smtp_usa_plataforma(self):
-        with (
-            patch('services.tenant_mail.execute_query', return_value={}),
             patch('services.tenant_mail.asegurar_esquema_correo'),
             patch(
                 'services.platform_mail.enviar_correo_plataforma',
@@ -68,21 +54,6 @@ class TenantMailTests(unittest.TestCase):
             )
         self.assertTrue(ok)
         plataforma.assert_called_once()
-
-    def test_platform_smtp_message_keeps_existing_subject(self):
-        from services.platform_mail import _build_email_message
-
-        mensaje = _build_email_message(
-            'dra@example.com',
-            'Su contraseña temporal de ClinicRD',
-            '<p>Hola</p>',
-            {
-                'remitente': 'soporte@clinicrd.com',
-                'nombre_remitente': 'Soporte ClinicRD',
-            },
-            texto='Hola',
-            reply_to='soporte@clinicrd.com',
-            nombre_reply='Soporte ClinicRD',
-        )
-        self.assertEqual(mensaje['Subject'], 'Su contraseña temporal de ClinicRD')
-        self.assertEqual(mensaje['To'], 'dra@example.com')
+        kwargs = plataforma.call_args.kwargs
+        self.assertEqual(kwargs['reply_to'], 'citas@consultorio.do')
+        self.assertEqual(kwargs['nombre_reply'], 'Consultorio Demo')

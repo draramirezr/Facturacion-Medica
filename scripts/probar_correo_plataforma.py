@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Prueba el correo de plataforma (Resend / ZeptoMail / SMTP) sin commit ni deploy.
+Prueba el correo de plataforma (solo Resend) sin commit ni deploy.
 
 Uso:
   py scripts/probar_correo_plataforma.py tu@correo.com
@@ -24,34 +24,18 @@ load_dotenv(ROOT / '.env')
 
 def _mostrar_config():
     from services.platform_mail import (
-        _config_zoho,
-        _preferir_api,
-        _preferir_resend,
+        _config_remitente,
         _resend_api_key,
-        _zeptomail_api_url,
-        _zeptomail_token,
         plataforma_correo_configurado,
     )
 
-    cfg = _config_zoho()
-    token = _zeptomail_token()
-    clave_resend = _resend_api_key()
-    if _preferir_resend():
-        modo = 'Resend'
-    elif _preferir_api():
-        modo = 'ZeptoMail'
-    else:
-        modo = 'SMTP'
+    cfg = _config_remitente()
     print('--- Configuración correo plataforma ---')
     print('Listo para enviar:', plataforma_correo_configurado())
-    print('Modo preferido:', modo)
-    print('Resend key:', 'sí' if clave_resend else 'no')
-    print('API URL Zepto:', _zeptomail_api_url())
-    print('Zepto token:', 'sí' if token else 'no')
+    print('Proveedor: Resend')
+    print('Resend key:', 'sí' if _resend_api_key() else 'no')
     print('From:', cfg.get('remitente') or '(vacío)')
-    print('SMTP host:', cfg.get('host'), 'puerto:', cfg.get('port'))
-    print('SMTP user:', cfg.get('usuario') or '(vacío)')
-    print('SMTP password:', 'sí' if cfg.get('password') else 'no')
+    print('Nombre From:', cfg.get('nombre_remitente') or '(vacío)')
     print('APP_BASE_URL:', os.getenv('APP_BASE_URL', '') or '(no definida)')
 
 

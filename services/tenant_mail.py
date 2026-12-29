@@ -1,10 +1,7 @@
-"""Correo saliente del consultorio (SMTP propio) con respaldo de plataforma."""
+"""Correo saliente del consultorio. El envío real usa Resend de la plataforma."""
 
 import logging
-import os
 import smtplib
-import ssl
-from email.message import EmailMessage
 
 from flask import current_app
 
@@ -160,58 +157,6 @@ def guardar_correo_empresa(tenant_id, datos, password_nueva=None):
     )
 
 
-def _enviar_smtp(empresa, destinatario, asunto, html, adjuntos=None, texto=None):
-    host = (empresa.get('smtp_host') or '').strip()
-    remitente = (empresa.get('smtp_remitente') or '').strip()
-    if not host or not remitente:
-        return False, 'Falta el servidor o el correo remitente'
-    password = descifrar_smtp_password(empresa.get('smtp_password_cifrado'))
-    if not password:
-        return False, (
-            'Falta la contraseña SMTP. Guárdela en el formulario '
-            '(Gmail: contraseña de aplicación de 16 caracteres).'
-        )
-    puerto = int(empresa.get('smtp_port') or 587)
-    usuario = (empresa.get('smtp_usuario') or remitente).strip()
-    nombre = (empresa.get('smtp_nombre_remitente') or '').strip()
-    origen = f'{nombre} <{remitente}>' if nombre else remitente
-    mensaje = EmailMessage()
-    mensaje['Subject'] = asunto
-    mensaje['From'] = origen
-    mensaje['To'] = destinatario
-    mensaje.set_content(
-        texto or 'Este mensaje está en HTML. Ábrelo en un cliente de correo moderno.'
-    )
-    mensaje.add_alternative(html, subtype='html')
-    for adjunto in adjuntos or []:
-        nombre_archivo, contenido, mime = adjunto
-        maintype, _, subtype = (mime or 'application/octet-stream').partition('/')
-        mensaje.add_attachment(
-            contenido,
-            maintype=maintype or 'application',
-            subtype=subtype or 'octet-stream',
-            filename=nombre_archivo,
-        )
-    try:
-        contexto = ssl.create_default_context()
-        if puerto == 465:
-            with smtplib.SMTP_SSL(host, puerto, context=contexto, timeout=20) as servidor:
-                if password:
-                    servidor.login(usuario, password)
-                servidor.send_message(mensaje)
-        else:
-            with smtplib.SMTP(host, puerto, timeout=20) as servidor:
-                if empresa.get('smtp_usar_tls', 1):
-                    servidor.starttls(context=contexto)
-                if password:
-                    servidor.login(usuario, password)
-                servidor.send_message(mensaje)
-    except Exception as error:
-        logger.error('SMTP del consultorio falló: %s', error, exc_info=True)
-        return False, describir_error_smtp(error)
-    return True, 'Correo enviado'
-
-
 def enviar_correo_consultorio(
     tenant_id,
     destinatario,
@@ -221,44 +166,37 @@ def enviar_correo_consultorio(
     fallback_plataforma=None,
     texto=None,
 ):
-    """
-    Enviar desde el SMTP del consultorio.
-
-    Si el SMTP está completo (host, remitente y contraseña), solo se usa esa
-    cuenta — nunca el correo de ClinicRD, aunque falle el envío.
-
-    Si no hay SMTP configurado, se usa el correo de plataforma (demos).
-    """
+    """Envía el correo del consultorio por Resend (plataforma ClinicRD)."""
     if not destinatario:
         return False, 'No hay destinatario'
-    empresa = None
+    reply_to = None
+    nombre_reply = None
     if tenant_id:
         asegurar_esquema_correo()
         empresa = execute_query(
             'SELECT * FROM empresas WHERE id=%s',
             (tenant_id,),
+        ) or {}
+        reply_to = (
+            (empresa.get('smtp_remitente') or '').strip()
+            or (empresa.get('email') or '').strip()
+            or None
         )
-    listo = smtp_consultorio_listo(empresa)
-    if smtp_consultorio_tiene_datos(empresa) and not listo:
-        return False, (
-            'Falta la contraseña SMTP en Configuración. '
-            'Complete el correo del consultorio para enviar avisos.'
+        nombre_reply = (
+            (empresa.get('smtp_nombre_remitente') or '').strip()
+            or (empresa.get('nombre') or '').strip()
+            or None
         )
-    if listo:
-        return _enviar_smtp(
-            empresa, destinatario, asunto, html, adjuntos, texto=texto,
-        )
-    usar_plataforma = (
-        fallback_plataforma
-        if fallback_plataforma is not None
-        else True
+    from services.platform_mail import enviar_correo_plataforma
+    return enviar_correo_plataforma(
+        destinatario,
+        asunto,
+        html,
+        adjuntos=adjuntos,
+        texto=texto,
+        reply_to=reply_to,
+        nombre_reply=nombre_reply,
     )
-    if usar_plataforma:
-        from services.platform_mail import enviar_correo_plataforma
-        return enviar_correo_plataforma(
-            destinatario, asunto, html, adjuntos=adjuntos, texto=texto,
-        )
-    return False, 'Configure el correo del consultorio en Configuración'
 
 
 def notificar_paciente(tenant_id, paciente_id, asunto, html, texto=None):

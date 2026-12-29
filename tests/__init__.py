@@ -32,6 +32,7 @@ for _clave, _valor in (
 for _clave in (
     'ZOHO_SMTP_USER', 'ZOHO_SMTP_PASSWORD', 'SENDGRID_API_KEY',
     'RESEND_API_KEY', 'ZEPTOMAIL_API_KEY', 'ZOHO_ZEPTOMAIL_API_KEY',
+    'PLATFORM_MAIL_MODE',
 ):
     os.environ[_clave] = ''
 

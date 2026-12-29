@@ -88,8 +88,7 @@ def enviar_invitacion_activacion(tenant_id, nombre, email, token):
     ):
         return True, enlace
     return False, detalle or (
-        'Configure el correo SMTP del consultorio o Resend (RESEND_API_KEY) '
-        'para enviar la invitación.'
+        'Configure RESEND_API_KEY para enviar la invitación.'
     )
 
 
