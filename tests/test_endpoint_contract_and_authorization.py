@@ -81,9 +81,9 @@ REPRESENTATIVE_ACCESS = {
 
 # Contrato normalizado de las rutas de aplicación (se excluye la ruta
 # ``static`` que Flask agrega). El hash incluye endpoint, URL y métodos.
-ENDPOINT_CONTRACT_COUNT = 252
+ENDPOINT_CONTRACT_COUNT = 255
 ENDPOINT_CONTRACT_SHA256 = (
-    '7c807306fd75c1de9d2cd025f579301b92648538175e0a9df51c72e154c99462'
+    'ec3dffd095740eed1ec96d87af7b3969400c65a1d02f75228d2e451f9253f79c'
 )
 
 # Subconjunto legible que hace accionables las pérdidas en las áreas críticas.
@@ -103,6 +103,11 @@ IMPORTANT_ENDPOINTS = {
     (
         'facturacion_pacientes_eliminar',
         '/facturacion/pacientes/<int:paciente_id>/eliminar',
+        ('POST',),
+    ),
+    (
+        'facturacion_pacientes_reactivar',
+        '/facturacion/pacientes/<int:paciente_id>/reactivar',
         ('POST',),
     ),
     (
@@ -137,6 +142,11 @@ IMPORTANT_ENDPOINTS = {
     (
         'facturacion_historia_clinica',
         '/facturacion/historia-clinica',
+        ('GET',),
+    ),
+    (
+        'facturacion_historia_clinica_nueva_inicio',
+        '/facturacion/historia-clinica/nueva',
         ('GET',),
     ),
     (

@@ -565,6 +565,20 @@ class PermisosAlmacenTests(unittest.TestCase):
                 vista = app_module.app.view_functions[endpoint]
                 self.assertEqual(getattr(vista, 'required_permission', None), permiso)
 
+    def test_almacen_exige_plan_centro_medico(self):
+        usuario = app_module.User(
+            5, 'Admin', 'admin@example.test', 'Administrador',
+            tenant_id=TENANT_ID, permissions=set(),
+            rbac_roles={'Administrador'}, rbac_role_count=1,
+        )
+        with app_module.app.test_request_context('/facturacion/almacen'), \
+                patch('flask_login.utils._get_user', return_value=usuario), \
+                patch('services.plan_features.tenant_plan_centro_medico', return_value=False):
+            respuesta = alm.facturacion_almacen()
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertNotIn('login', respuesta.location)
+        self.assertTrue(respuesta.location.endswith('/facturacion'))
+
     def test_vistas_requieren_login(self):
         cliente = app_module.app.test_client()
         for url in (
@@ -785,7 +799,8 @@ class RenderizadoAlmacenTests(unittest.TestCase):
         with app_module.app.test_request_context(url), \
                 patch('flask_login.utils._get_user', return_value=self.user), \
                 patch.object(database_module, 'get_db_connection', return_value=_Conexion()), \
-                patch.object(alm, 'get_current_tenant_id', return_value=TENANT_ID):
+                patch.object(alm, 'get_current_tenant_id', return_value=TENANT_ID), \
+                patch('services.plan_features.tenant_plan_centro_medico', return_value=True):
             yield
 
     def test_listado_renderiza_con_acciones(self):

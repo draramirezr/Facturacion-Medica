@@ -8,6 +8,20 @@ from services.smtp_presets import (
 
 
 class SmtpPresetsTests(unittest.TestCase):
+    def test_configuracion_oculta_smtp_del_consultorio(self):
+        from pathlib import Path
+        import app as app_module
+        from routes import users_roles
+
+        plantilla = (
+            Path(app_module.__file__).resolve().parent
+            / 'templates'
+            / 'perfil'
+            / 'configuracion.html'
+        ).read_text(encoding='utf-8')
+        self.assertFalse(users_roles.MOSTRAR_CORREO_SMTP)
+        self.assertIn("can('configuracion.editar') and mostrar_correo_smtp", plantilla)
+
     def test_sugiere_outlook_para_hotmail(self):
         self.assertEqual(
             sugerir_preset_por_remitente('francis_2416@hotmail.com'),

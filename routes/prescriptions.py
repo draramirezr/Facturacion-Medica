@@ -254,7 +254,7 @@ def facturacion_recetas_medicas():
         'r.fecha DESC, r.id DESC',
     )
     pacientes = execute_query(
-        'SELECT id, nombre FROM pacientes WHERE tenant_id=%s ORDER BY nombre',
+        'SELECT id, nombre FROM pacientes WHERE tenant_id=%s AND activo=1 ORDER BY nombre',
         (tenant_id,), fetch='all'
     ) or []
     medicos = execute_query(
@@ -310,7 +310,7 @@ def facturacion_recetas_medicas_nueva():
         paciente_preseleccionado = consulta['paciente_id']
     pacientes = execute_query(
         'SELECT id, nombre, cedula, fecha_nacimiento FROM pacientes '
-        'WHERE tenant_id=%s ORDER BY nombre',
+        'WHERE tenant_id=%s AND activo=1 ORDER BY nombre',
         (tenant_id,), fetch='all'
     ) or []
     medicos = execute_query(
@@ -357,7 +357,7 @@ def facturacion_recetas_medicas_nueva():
         except ValueError:
             fecha_obj = None
         paciente = execute_query(
-            'SELECT id FROM pacientes WHERE id=%s AND tenant_id=%s',
+            'SELECT id FROM pacientes WHERE id=%s AND tenant_id=%s AND activo=1',
             (paciente_id, tenant_id)
         ) if paciente_id else None
         medico = execute_query(

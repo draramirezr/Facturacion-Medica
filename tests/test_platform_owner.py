@@ -16,11 +16,16 @@ class PlatformOwnerTests(unittest.TestCase):
             / 'templates'
             / 'base.html'
         ).read_text(encoding='utf-8')
+        self.assertIn("url_for('plataforma_dashboard')", plantilla)
         self.assertIn("url_for('plataforma_alertas')", plantilla)
         self.assertIn("url_for('plataforma_facturas')", plantilla)
         self.assertIn("url_for('plataforma_reportes')", plantilla)
         self.assertIn("url_for('plataforma_demos')", plantilla)
         self.assertIn('Equipo ClinicRD', plantilla)
+        self.assertLess(
+            plantilla.find("url_for('plataforma_dashboard')"),
+            plantilla.find("url_for('admin_empresas')"),
+        )
 
     def test_owner_reports_show_page_views(self):
         plantilla = (
@@ -33,6 +38,8 @@ class PlatformOwnerTests(unittest.TestCase):
         self.assertIn('Visitas a la página', plantilla)
         self.assertIn('visitas.hoy', plantilla)
         self.assertNotIn('visitas.por_dia', plantilla)
+        self.assertIn('align-items-stretch', plantilla)
+        self.assertEqual(plantilla.count('csp-s-e7b6ea38 h-100 w-100'), 4)
 
     def test_page_view_summary_groups_by_day(self):
         hoy = date.today()
@@ -89,6 +96,14 @@ class PlatformOwnerTests(unittest.TestCase):
         self.assertIn('application/ld+json', plantilla)
         self.assertIn('og:title', plantilla)
         self.assertIn('seo.canonical', plantilla)
+        self.assertIn('Recetas, licencias y constancias', plantilla)
+        self.assertIn('Almacén e inventario', plantilla)
+        self.assertIn('Solo en el plan Centro médico', plantilla)
+        self.assertIn('Agenda inteligente + QR para citas', plantilla)
+        independiente = plantilla.split('data-plan="basico"', 1)[1].split('data-plan="profesional"', 1)[0]
+        consultorio = plantilla.split('data-plan="profesional"', 1)[1].split('data-plan="empresarial"', 1)[0]
+        self.assertNotIn('Agenda inteligente + QR para citas', independiente)
+        self.assertIn('Agenda inteligente + QR para citas', consultorio)
 
     def test_public_seo_files_and_legacy_urls(self):
         import routes.public as public_routes
@@ -184,6 +199,11 @@ class PlatformOwnerTests(unittest.TestCase):
         self.assertIn('Gracias por contactar', asunto)
         self.assertIn('24 horas', texto)
         self.assertIn('24 horas', html_body)
+        self.assertIn('829-844-6360', texto)
+        self.assertIn('829-844-6360', html_body)
+        self.assertIn('escribir directo al teléfono', texto)
+        self.assertNotIn('Escríbanos a', html_body)
+        self.assertNotIn('Necesita ayuda', html_body)
 
         with app_module.app.test_request_context(
             '/contacto',
@@ -558,6 +578,66 @@ class PlatformOwnerTests(unittest.TestCase):
         self.assertEqual(empresa['direccion'], '')
         self.assertEqual(empresa['fecha_inicio'], '2026-11-25')
         self.assertEqual(empresa['fecha_fin'], '2026-12-25')
+
+    def test_factura_suma_plan_y_licencias_adicionales(self):
+        from decimal import Decimal
+
+        tasa = {'compra': Decimal('60'), 'fecha': 'prueba'}
+        self.assertEqual(
+            platform_service.licencias_adicionales_cobrables('profesional', 3),
+            1,
+        )
+        self.assertEqual(
+            platform_service.licencias_adicionales_cobrables('basico', 4),
+            0,
+        )
+        self.assertEqual(
+            platform_service.monto_suscripcion_dop('profesional', 3, tasa=tasa),
+            Decimal('2220.00'),
+        )
+        self.assertEqual(
+            platform_service.monto_suscripcion_dop('empresarial', 5, tasa=tasa),
+            Decimal('3600.00'),
+        )
+        self.assertEqual(
+            platform_service.monto_suscripcion_dop('basico', 4, tasa=tasa),
+            Decimal('1200.00'),
+        )
+
+    def test_formulario_factura_arma_plan_y_extras(self):
+        plantilla = (
+            Path(app_module.__file__).resolve().parent
+            / 'templates'
+            / 'admin'
+            / 'plataforma'
+            / 'factura_form.html'
+        ).read_text(encoding='utf-8')
+        self.assertIn('id="licencias_adicionales"', plantilla)
+        self.assertIn('Cómo se arma el monto', plantilla)
+        self.assertIn('1 adicional', plantilla)
+        self.assertIn('data-extras=', plantilla)
+        self.assertIn("plan.addEventListener('change'", plantilla)
+        self.assertNotIn('Centro médico · {{ precios.planes.empresarial.mensual_usd }} · {{ precios.planes.empresarial.mensual_dop }}', plantilla)
+
+    def test_periodo_factura_cubre_el_mes_completo(self):
+        from routes.platform import _periodo_mes_facturacion
+
+        inicio, fin = _periodo_mes_facturacion(date(2026, 12, 29))
+        self.assertEqual(inicio, date(2026, 12, 1))
+        self.assertEqual(fin, date(2026, 12, 31))
+
+    def test_verificacion_no_marca_al_dueno_sin_tenant(self):
+        fuente = (
+            Path(app_module.__file__).resolve().parent
+            / 'routes'
+            / 'admin_companies.py'
+        ).read_text(encoding='utf-8')
+        self.assertNotIn(
+            'WHERE tenant_id IS NULL OR tenant_id=0',
+            fuente,
+        )
+        self.assertIn('usuarios con tenant_id inválido', fuente)
+        self.assertIn('u.tenant_id IS NOT NULL AND e.id IS NULL', fuente)
 
 
 if __name__ == '__main__':

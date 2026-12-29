@@ -155,8 +155,13 @@
     {% if not puede_crear_medico %}
     <div class="alert alert-warning">
         <i class="fas fa-id-card me-2"></i>
+        {% if medicos_usados > medicos_cupo %}
+        Este centro tiene {{ medicos_usados }} médicos activos y solo {{ medicos_cupo }} licencias.
+        Cada médico consume una licencia, así que no se pueden registrar más.
+        {% else %}
         Has usado todas las licencias de médicos ({{ medicos_usados }}/{{ medicos_cupo }}).
-        Para registrar otro médico, amplía el plan o contacta a soporte.
+        Cada médico consume una licencia. Para registrar otro, amplía el plan o contacta a soporte.
+        {% endif %}
     </div>
     {% endif %}
 

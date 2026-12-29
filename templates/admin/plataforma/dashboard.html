@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - ClinicRD{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+
+{% block content %}
+<style nonce="{{ csp_nonce }}">
+    .pd { max-width: 1240px; margin: 0 auto; padding: 28px 24px 48px; }
+    .pd-head { margin-bottom: 20px; }
+    .pd-head h1 { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--ars-shell-text, #172033); }
+    .pd-head p { margin: 4px 0 0; color: var(--ars-shell-muted, #718096); font-size: 0.9rem; }
+    .pd-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .pd-kpi { display: flex; flex-direction: column; min-height: 132px; padding: 16px 18px; border-radius: 16px;
+              text-decoration: none; background: var(--ars-shell-surface, #fff);
+              border: 1px solid var(--ars-shell-border, #e8edf3); }
+    a.pd-kpi:hover { box-shadow: 0 8px 24px rgba(15, 23, 42, .08); }
+    .pd-kpi-label { color: var(--ars-shell-muted, #718096); font-size: 0.72rem; font-weight: 700;
+                    letter-spacing: .06em; text-transform: uppercase; }
+    .pd-kpi-valor { margin-top: 10px; color: var(--ars-shell-text, #172033); font-size: 1.45rem;
+                    font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+    .pd-kpi-sub { margin-top: auto; padding-top: 8px; color: var(--ars-shell-muted, #718096); font-size: 0.78rem; }
+    .pd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .pd-card { padding: 18px 20px; border-radius: 16px; background: var(--ars-shell-surface, #fff);
+               border: 1px solid var(--ars-shell-border, #e8edf3); min-width: 0; }
+    .pd-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .pd-card h2 { margin: 0; font-size: 0.95rem; font-weight: 800; color: var(--ars-shell-text, #172033); }
+    .pd-card-head a { font-size: 0.78rem; font-weight: 700; text-decoration: none; color: var(--primary-color, #0891b2); }
+    .pd-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0;
+              border-top: 1px solid var(--ars-shell-border, #e8edf3); }
+    .pd-row:first-of-type { border-top: 0; padding-top: 0; }
+    .pd-row strong { display: block; color: var(--ars-shell-text, #172033); }
+    .pd-row small { color: var(--ars-shell-muted, #718096); }
+    .pd-vacio { color: var(--ars-shell-muted, #718096); font-size: 0.85rem; padding: 12px 0; }
+    .pd-monto { font-weight: 800; white-space: nowrap; color: var(--ars-shell-text, #172033); }
+    @media (max-width: 980px) {
+        .pd-kpis, .pd-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 640px) {
+        .pd-kpis, .pd-grid { grid-template-columns: 1fr; }
+    }
+</style>
+
+<div class="pd">
+    <div class="pd-head">
+        <h1><i class="fas fa-gauge-high me-2"></i>Dashboard</h1>
+        <p>Resumen de empresas, cobros, demos y vencimientos de ClinicRD.</p>
+    </div>
+
+    <div class="pd-kpis">
+        <a class="pd-kpi" href="{{ url_for('admin_empresas') }}">
+            <span class="pd-kpi-label">Empresas activas</span>
+            <span class="pd-kpi-valor">{{ resumen.empresas_activas }}</span>
+            <span class="pd-kpi-sub">{{ resumen.empresas_total }} en total · {{ resumen.empresas_detenidas }} detenidas</span>
+        </a>
+        <a class="pd-kpi" href="{{ url_for('plataforma_demos') }}">
+            <span class="pd-kpi-label">Demos</span>
+            <span class="pd-kpi-valor">{{ resumen.empresas_demo }}</span>
+            <span class="pd-kpi-sub">{{ resumen.demos_pendientes }} solicitudes pendientes</span>
+        </a>
+        <a class="pd-kpi" href="{{ url_for('plataforma_facturas', estado='pendiente') }}">
+            <span class="pd-kpi-label">Por cobrar</span>
+            <span class="pd-kpi-valor">RD$ {{ '%.2f'|format(resumen.monto_por_cobrar) }}</span>
+            <span class="pd-kpi-sub">{{ resumen.empresas_deudoras }} empresas con factura sin cobrar</span>
+        </a>
+        <a class="pd-kpi" href="{{ url_for('plataforma_reportes') }}">
+            <span class="pd-kpi-label">Cobrado 30 días</span>
+            <span class="pd-kpi-valor">RD$ {{ '%.2f'|format(resumen.cobrado_30) }}</span>
+            <span class="pd-kpi-sub">{{ resumen.facturas_cobradas_30 }} facturas cobradas</span>
+        </a>
+        <a class="pd-kpi" href="{{ url_for('plataforma_alertas') }}">
+            <span class="pd-kpi-label">Alertas</span>
+            <span class="pd-kpi-valor">{{ resumen.alertas_total }}</span>
+            <span class="pd-kpi-sub">vencidas o por vencer en 30 días</span>
+        </a>
+        <a class="pd-kpi" href="{{ url_for('plataforma_upgrades') }}">
+            <span class="pd-kpi-label">Upgrades</span>
+            <span class="pd-kpi-valor">{{ resumen.upgrades_pendientes }}</span>
+            <span class="pd-kpi-sub">pendientes de pago</span>
+        </a>
+        <a class="pd-kpi" href="{{ url_for('plataforma_reportes') }}">
+            <span class="pd-kpi-label">Visitas hoy</span>
+            <span class="pd-kpi-valor">{{ resumen.visitas_hoy }}</span>
+            <span class="pd-kpi-sub">{{ resumen.visitas_semana }} en los últimos 7 días</span>
+        </a>
+        <a class="pd-kpi" href="{{ url_for('admin_empresas_nueva') }}">
+            <span class="pd-kpi-label">Nueva empresa</span>
+            <span class="pd-kpi-valor">+</span>
+            <span class="pd-kpi-sub">crear un consultorio o centro</span>
+        </a>
+    </div>
+
+    <div class="pd-grid">
+        <section class="pd-card">
+            <div class="pd-card-head">
+                <h2>Pendientes de pago</h2>
+                <a href="{{ url_for('plataforma_reportes') }}">Ver reportes</a>
+            </div>
+            {% if resumen.deudoras %}
+                {% for empresa in resumen.deudoras %}
+                <div class="pd-row">
+                    <div>
+                        <strong>{{ empresa.razon_social or empresa.nombre }}</strong>
+                        <small>{{ empresa.facturas_pendientes }} factura(s) · {{ empresa.plan|title }}</small>
+                    </div>
+                    <div class="pd-monto">RD$ {{ '%.2f'|format(empresa.monto_pendiente|float) }}</div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="pd-vacio">Ninguna empresa tiene pagos pendientes.</div>
+            {% endif %}
+        </section>
+
+        <section class="pd-card">
+            <div class="pd-card-head">
+                <h2>Vencimientos</h2>
+                <a href="{{ url_for('plataforma_alertas') }}">Ver alertas</a>
+            </div>
+            {% if resumen.alertas %}
+                {% for empresa in resumen.alertas %}
+                <div class="pd-row">
+                    <div>
+                        <strong>{{ empresa.nombre }}</strong>
+                        <small>{{ empresa.plan|title }}{% if empresa.es_demo %} · Demo{% endif %} · {{ empresa.fecha_fin }}</small>
+                    </div>
+                    <div class="pd-monto">
+                        {% if empresa.dias_restantes < 0 %}
+                        Vencida
+                        {% else %}
+                        {{ empresa.dias_restantes }}d
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                <div class="pd-vacio">No hay empresas por vencer en 30 días.</div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

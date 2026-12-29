@@ -213,13 +213,15 @@
 document.addEventListener('DOMContentLoaded', function() {
     const pacientes = document.getElementById('paciente_id');
     function edad(fecha) {
-        if (!fecha) return '';
-        const nacimiento = new Date(fecha + 'T00:00:00');
+        const iso = String(fecha || '').trim().slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+        const nacimiento = new Date(iso + 'T00:00:00');
         const hoy = new Date();
+        if (Number.isNaN(nacimiento.getTime())) return '';
         let valor = hoy.getFullYear() - nacimiento.getFullYear();
         if (hoy.getMonth() < nacimiento.getMonth() ||
             (hoy.getMonth() === nacimiento.getMonth() && hoy.getDate() < nacimiento.getDate())) valor--;
-        return valor;
+        return Number.isFinite(valor) && valor >= 0 ? valor : '';
     }
     function actualizarPaciente() {
         document.getElementById('edad').value = edad(pacientes.dataset.fechaNacimiento);

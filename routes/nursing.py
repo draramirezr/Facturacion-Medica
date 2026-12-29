@@ -15,6 +15,22 @@ from routes.support import (
 )
 from services.subscriptions import get_empresa_info
 
+
+def medico_id_enfermeria_restringido():
+    """Restringir la hoja al médico vinculado cuando el usuario tiene rol Médico."""
+    roles_rbac = set(getattr(current_user, 'rbac_roles', ()) or ())
+    es_medico = (
+        'Médico' in roles_rbac
+        or getattr(current_user, 'perfil', None) == 'Médico'
+    )
+    es_administrador = (
+        'Administrador' in roles_rbac
+        or getattr(current_user, 'perfil', None) == 'Administrador'
+    )
+    medico_id = getattr(current_user, 'medico_id', None)
+    return medico_id if medico_id and es_medico and not es_administrador else None
+
+
 @login_required
 @permission_required('enfermeria.ver')
 def facturacion_hojas_enfermeria():
@@ -70,12 +86,12 @@ def facturacion_hojas_enfermeria_nueva():
         fetch='all',
     ) or []
     pacientes = execute_query('''
-        SELECT p.id, p.nombre, p.fecha_nacimiento, p.sexo, p.direccion,
-               p.nombre_pariente, p.telefono_pariente, p.ars_id,
-               a.nombre AS ars_nombre
+        SELECT p.id, p.nombre, p.cedula, p.nss, p.telefono, p.fecha_nacimiento,
+               p.sexo, p.direccion, p.nombre_pariente, p.telefono_pariente,
+               p.ars_id, a.nombre AS ars_nombre
         FROM pacientes p
         LEFT JOIN ars a ON a.id=p.ars_id AND a.tenant_id=p.tenant_id
-        WHERE p.tenant_id=%s
+        WHERE p.tenant_id=%s AND p.activo=1
         ORDER BY p.nombre
     ''', (tenant_id,), fetch='all') or []
     emergencias = execute_query('''
@@ -88,15 +104,26 @@ def facturacion_hojas_enfermeria_nueva():
         request.args.get('paciente_id') or request.form.get('paciente_id'),
         min_value=1, default=None
     )
+    medico_id_restringido = medico_id_enfermeria_restringido()
     medicos = execute_query(
-        'SELECT id, nombre FROM medicos WHERE tenant_id=%s AND activo=1 ORDER BY nombre',
-        (tenant_id,),
+        'SELECT id, nombre, especialidad FROM medicos '
+        'WHERE tenant_id=%s AND activo=1 '
+        'AND (%s IS NULL OR id=%s) ORDER BY nombre',
+        (tenant_id, medico_id_restringido, medico_id_restringido),
         fetch='all',
     ) or []
-    medico_seleccionado = validate_int(
+    medico_seleccionado = medico_id_restringido or validate_int(
         request.form.get('medico_id') or getattr(current_user, 'medico_id', None),
         min_value=1, default=None,
     )
+    contexto_formulario = {
+        'pacientes': pacientes,
+        'emergencias': emergencias,
+        'ars_list': ars_list,
+        'medicos': medicos,
+        'medico_seleccionado': medico_seleccionado,
+        'enfermeria_restringida': bool(medico_id_restringido),
+    }
 
     if request.method == 'POST':
         paciente_id = validate_int(request.form.get('paciente_id'), min_value=1, default=None)
@@ -130,9 +157,7 @@ def facturacion_hojas_enfermeria_nueva():
             flash('Complete todos los datos obligatorios de la hoja', 'error')
             return render_template(
                 'facturacion/hoja_enfermeria_form.html',
-                pacientes=pacientes, emergencias=emergencias,
-                ars_list=ars_list,
-                medicos=medicos, medico_seleccionado=medico_seleccionado,
+                **contexto_formulario,
                 paciente_preseleccionado=paciente_preseleccionado,
                 fecha_actual=fecha_servicio, hora_actual=hora_servicio
             )
@@ -140,9 +165,7 @@ def facturacion_hojas_enfermeria_nueva():
             flash('El teléfono del responsable debe contener exactamente 10 números', 'error')
             return render_template(
                 'facturacion/hoja_enfermeria_form.html',
-                pacientes=pacientes, emergencias=emergencias,
-                ars_list=ars_list,
-                medicos=medicos, medico_seleccionado=medico_seleccionado,
+                **contexto_formulario,
                 paciente_preseleccionado=paciente_id,
                 fecha_actual=fecha_servicio, hora_actual=hora_servicio
             )
@@ -153,9 +176,7 @@ def facturacion_hojas_enfermeria_nueva():
             flash('La fecha u hora del servicio no es válida', 'error')
             return render_template(
                 'facturacion/hoja_enfermeria_form.html',
-                pacientes=pacientes, emergencias=emergencias,
-                ars_list=ars_list,
-                medicos=medicos, medico_seleccionado=medico_seleccionado,
+                **contexto_formulario,
                 paciente_preseleccionado=paciente_id,
                 fecha_actual=fecha_servicio, hora_actual=hora_servicio
             )
@@ -249,10 +270,7 @@ def facturacion_hojas_enfermeria_nueva():
 
     return render_template(
         'facturacion/hoja_enfermeria_form.html',
-        pacientes=pacientes,
-        emergencias=emergencias,
-        ars_list=ars_list,
-        medicos=medicos, medico_seleccionado=medico_seleccionado,
+        **contexto_formulario,
         paciente_preseleccionado=paciente_preseleccionado,
         fecha_actual=datetime.now().strftime('%Y-%m-%d'),
         hora_actual=datetime.now().strftime('%H:%M')

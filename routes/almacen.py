@@ -26,6 +26,7 @@ from core.clock import fecha_clinica
 from core.database import execute_query, execute_update, transactional_methods
 from core.tenant import get_current_tenant_id
 from routes.support import execute_paginated_query, sanitize_input, validate_int
+from services.plan_features import requiere_plan_centro_medico
 
 TIPOS_ARTICULO = {'MEDICAMENTO': 'MED', 'MATERIAL': 'MAT'}
 ETIQUETAS_TIPO_ARTICULO = {'MEDICAMENTO': 'Medicamento', 'MATERIAL': 'Material'}
@@ -418,6 +419,7 @@ def articulos_para_consumo(tenant_id, previo=None):
 
 @login_required
 @permission_required('almacen.ver')
+@requiere_plan_centro_medico
 def facturacion_almacen():
     tenant_id = get_current_tenant_id()
     buscar = request.args.get('buscar', '').strip()[:100]
@@ -477,6 +479,7 @@ def facturacion_almacen():
 @login_required
 @transactional_methods('POST')
 @permission_required('almacen.gestionar')
+@requiere_plan_centro_medico
 def facturacion_almacen_nuevo():
     tenant_id = get_current_tenant_id()
     if request.method == 'POST':
@@ -507,6 +510,7 @@ def facturacion_almacen_nuevo():
 @login_required
 @transactional_methods('POST')
 @permission_required('almacen.gestionar')
+@requiere_plan_centro_medico
 def facturacion_almacen_editar(articulo_id):
     tenant_id = get_current_tenant_id()
     articulo = obtener_articulo(
@@ -542,6 +546,7 @@ def facturacion_almacen_editar(articulo_id):
 @login_required
 @transactional_methods('POST')
 @permission_required('almacen.gestionar')
+@requiere_plan_centro_medico
 def facturacion_almacen_estado(articulo_id):
     tenant_id = get_current_tenant_id()
     articulo = obtener_articulo(articulo_id, tenant_id, bloquear=True)
@@ -621,6 +626,7 @@ def _vista_movimiento(tipo):
 @login_required
 @transactional_methods('POST')
 @permission_required('almacen.movimientos')
+@requiere_plan_centro_medico
 def facturacion_almacen_entrada():
     return _vista_movimiento(MOV_ENTRADA)
 
@@ -628,12 +634,14 @@ def facturacion_almacen_entrada():
 @login_required
 @transactional_methods('POST')
 @permission_required('almacen.movimientos')
+@requiere_plan_centro_medico
 def facturacion_almacen_salida():
     return _vista_movimiento(MOV_SALIDA)
 
 
 @login_required
 @permission_required('almacen.ver')
+@requiere_plan_centro_medico
 def facturacion_almacen_movimientos():
     tenant_id = get_current_tenant_id()
     articulo_id = validate_int(request.args.get('articulo_id'), min_value=1, default=None)
@@ -779,6 +787,7 @@ def csv_reporte_almacen(filas, totales, desde, hasta):
 
 @login_required
 @permission_required('almacen.ver')
+@requiere_plan_centro_medico
 def facturacion_reporte_almacen():
     tenant_id = get_current_tenant_id()
     desde_def, hasta_def = rango_reporte_por_defecto()

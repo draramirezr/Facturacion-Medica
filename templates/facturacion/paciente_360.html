@@ -83,7 +83,7 @@
 
     <div class="summary-grid">
         <div class="summary-item"><i class="fas fa-notes-medical"></i><strong>{{ resumen['consultas_clinicas'] }}</strong><span>Historias clínicas</span></div>
-        <div class="summary-item"><i class="fas fa-calendar-days"></i><strong>{{ resumen['citas'] }}</strong><span>Citas médicas</span></div>
+        {% if plan_agenda %}<div class="summary-item"><i class="fas fa-calendar-days"></i><strong>{{ resumen['citas'] }}</strong><span>Citas médicas</span></div>{% endif %}
         <div class="summary-item"><i class="fas fa-prescription"></i><strong>{{ resumen['recetas'] }}</strong><span>Recetas</span></div>
         {% if plan_centro_medico %}<div class="summary-item"><i class="fas fa-truck-medical"></i><strong>{{ resumen['emergencias'] }}</strong><span>Emergencias</span></div>{% endif %}
         {% if ver_facturacion %}<div class="summary-item"><i class="fas fa-stethoscope"></i><strong>{{ resumen['consultas_registradas'] }}</strong><span>Consultas registradas</span></div>{% endif %}
@@ -95,13 +95,13 @@
     <section class="patient-360-card">
         <h2 class="h5 mb-3">Actividad por médico</h2>
         <div class="doctor-summary doctor-summary--head">
-            <span>Profesional</span><span>Historias</span><span>Citas</span><span>Recetas</span>{% if plan_centro_medico %}<span>Emergencias</span>{% endif %}{% if ver_facturacion %}<span>Consultas</span>{% endif %}<span>Licencias</span>
+            <span>Profesional</span><span>Historias</span>{% if plan_agenda %}<span>Citas</span>{% endif %}<span>Recetas</span>{% if plan_centro_medico %}<span>Emergencias</span>{% endif %}{% if ver_facturacion %}<span>Consultas</span>{% endif %}<span>Licencias</span>
         </div>
         {% for actividad in actividad_por_medico %}
         <div class="doctor-summary">
             <span><strong>{{ actividad['medico_nombre'] }}</strong></span>
             <span>{{ actividad['historias'] }} historias</span>
-            <span>{{ actividad['citas'] }} citas</span>
+            {% if plan_agenda %}<span>{{ actividad['citas'] }} citas</span>{% endif %}
             <span>{{ actividad['recetas'] }} recetas</span>
             {% if plan_centro_medico %}<span>{{ actividad['emergencias'] }} emergencias</span>{% endif %}
             {% if ver_facturacion %}<span>{{ actividad['consultas_registradas'] }} consultas</span>{% endif %}
@@ -120,7 +120,7 @@
 
     <ul class="nav patient-tabs" role="tablist">
         <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#clinical" type="button">Historia clínica</button></li>
-        <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#appointments" type="button">Citas</button></li>
+        {% if plan_agenda %}<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#appointments" type="button">Citas</button></li>{% endif %}
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#prescriptions" type="button">Recetas</button></li>
         {% if plan_centro_medico %}<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#emergency" type="button">Emergencias</button></li>{% endif %}
         {% if ver_facturacion %}<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#registered" type="button">Consultas registradas</button></li>{% endif %}
@@ -143,6 +143,7 @@
             {% else %}<div class="empty-record">No hay historias clínicas registradas.</div>{% endfor %}
         </section>
 
+        {% if plan_agenda %}
         <section class="tab-pane fade patient-360-card" id="appointments">
             <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">Agenda del paciente</h2><a class="btn btn-sm btn-primary btn-p360" href="{{ url_for('facturacion_citas_nueva', paciente_id=paciente['id']) }}">Programar cita</a></div>
             {% for cita in citas %}
@@ -155,6 +156,7 @@
             </div>
             {% else %}<div class="empty-record">No hay citas registradas para este paciente.</div>{% endfor %}
         </section>
+        {% endif %}
 
         <section class="tab-pane fade patient-360-card" id="prescriptions">
             <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h5 mb-0">Recetas médicas</h2><a class="btn btn-sm btn-primary btn-p360" href="{{ url_for('facturacion_recetas_medicas_nueva', paciente_id=paciente['id']) }}">Nueva receta</a></div>

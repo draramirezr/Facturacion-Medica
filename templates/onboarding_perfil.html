@@ -10,10 +10,11 @@
             {% if pendiente == 'medico' %}
             <h1 class="h3 mb-2">Datos del médico</h1>
             <p class="text-muted">
-                Creó la cuenta como médico. Antes de usar ClinicRD debe registrar
-                su ficha. Ese médico quedará vinculado al usuario con el que entró.
-                La dirección de cada consultorio se registra en el centro médico:
-                un médico puede atender en más de un centro.
+                La demo se creó sin cédula. Antes de usar ClinicRD debe completar
+                su ficha, incluida la cédula. Ese médico quedará vinculado al
+                usuario con el que entró. La dirección de cada consultorio se
+                registra en el centro médico: un médico puede atender en más de
+                un centro.
             </p>
             <form method="post">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -71,7 +72,8 @@
             {% else %}
             <h1 class="h3 mb-2">Datos del centro</h1>
             <p class="text-muted">
-                Antes de facturar o atender pacientes, complete el RNC y la dirección del centro.
+                La demo se creó sin RNC. Antes de facturar o atender pacientes,
+                complete el RNC y la dirección del centro.
             </p>
             <form method="post">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

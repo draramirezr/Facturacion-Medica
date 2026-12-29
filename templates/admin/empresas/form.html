@@ -271,35 +271,80 @@
             </div>
             {% endif %}
             
+            {% set plan_actual = empresa['plan'] if empresa and empresa['plan'] else 'basico' %}
+            {% set licencias_plan = (plan_licencias or {}).get(plan_actual, 1) %}
+            {% set extras_actuales = licencias_adicionales if licencias_adicionales is not none else 0 %}
+            {% set tope_extras = [max_licencias_adicionales or 20, extras_actuales]|max %}
             <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="licencias_totales" class="form-label">
-                        Licencias Totales <span class="required-asterisk">*</span>
-                    </label>
-                    <input type="number" class="form-control" id="licencias_totales" name="licencias_totales" 
-                           value="{{ empresa['licencias_totales'] if empresa else 5 }}" 
-                           required min="1" max="1000"
-                           {% if not puede_editar_suscripcion %}readonly tabindex="-1"{% endif %}>
-                    <small class="text-muted">Número máximo de usuarios activos</small>
-                </div>
-                
                 <div class="col-md-6 mb-3">
                     <label for="plan" class="form-label">Plan <span class="required-asterisk">*</span></label>
                     <select class="form-select" id="plan" name="plan" required
                             {% if not puede_editar_suscripcion %}disabled{% endif %}>
-                        <option value="basico" {{ 'selected' if empresa and empresa['plan'] == 'basico' else '' }}>
+                        <option value="basico" {{ 'selected' if plan_actual == 'basico' else '' }}>
                             Independiente (1 usuario)
                         </option>
-                        <option value="profesional" {{ 'selected' if empresa and empresa['plan'] == 'profesional' else '' }}>
+                        <option value="profesional" {{ 'selected' if plan_actual == 'profesional' else '' }}>
                             Consultorio (hasta 2 usuarios)
                         </option>
-                        <option value="empresarial" {{ 'selected' if empresa and empresa['plan'] == 'empresarial' else '' }}>
+                        <option value="empresarial" {{ 'selected' if plan_actual == 'empresarial' else '' }}>
                             Centro médico (hasta 5 usuarios)
                         </option>
                     </select>
                     {% if not puede_editar_suscripcion and empresa %}
                     <input type="hidden" name="plan" value="{{ empresa['plan'] or 'profesional' }}">
                     {% endif %}
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="licencias_incluidas" class="form-label">
+                        Licencias del plan
+                    </label>
+                    <input type="number" class="form-control" id="licencias_incluidas"
+                           value="{{ licencias_plan }}" readonly tabindex="-1">
+                    <small class="text-muted">Usuarios incluidos al elegir el plan</small>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="licencias_adicionales" class="form-label">
+                        Licencias adicionales
+                    </label>
+                    <select class="form-select" id="licencias_adicionales" name="licencias_adicionales"
+                            {% if not puede_editar_suscripcion or plan_actual == 'basico' %}disabled{% endif %}>
+                        {% for cantidad in range(0, tope_extras + 1) %}
+                        <option value="{{ cantidad }}" {{ 'selected' if extras_actuales == cantidad else '' }}>
+                            {% if cantidad == 0 %}
+                            Ninguna
+                            {% elif cantidad == 1 %}
+                            1 adicional{% if precios %} — {{ precios.usuario_dop }} / mes{% endif %}
+                            {% else %}
+                            {{ cantidad }} adicionales{% if precios %} — {{ precios.usuario_dop }} c/u / mes{% endif %}
+                            {% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    {% if not puede_editar_suscripcion or plan_actual == 'basico' %}
+                    <input type="hidden" name="licencias_adicionales" id="licencias_adicionales_hidden"
+                           value="{{ 0 if plan_actual == 'basico' else extras_actuales }}">
+                    {% endif %}
+                    <small class="text-muted" id="licenciasAdicionalesAyuda">
+                        {% if precios %}
+                        Cada licencia adicional cuesta {{ precios.usuario_usd }} ({{ precios.usuario_dop }}) al mes, igual que en el portal.
+                        {% else %}
+                        Cada licencia adicional tiene el precio publicado en el portal.
+                        {% endif %}
+                        Independiente no admite licencias extra.
+                    </small>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label for="licencias_totales_vista" class="form-label">
+                        Licencias totales
+                    </label>
+                    <input type="number" class="form-control" id="licencias_totales_vista"
+                           value="{{ licencias_plan + extras_actuales }}" readonly tabindex="-1">
+                    <input type="hidden" id="licencias_totales" name="licencias_totales"
+                           value="{{ licencias_plan + extras_actuales }}">
+                    <small class="text-muted">Número máximo de usuarios activos</small>
                 </div>
                 
                 {% if empresa %}
@@ -471,6 +516,55 @@
     // Un centro de salud siempre usa el plan Centro médico (turnos, emergencias).
     const planSelect = document.getElementById('plan');
     const licencias = document.getElementById('licencias_totales');
+    const licenciasIncluidas = document.getElementById('licencias_incluidas');
+    const licenciasVista = document.getElementById('licencias_totales_vista');
+    const extrasSelect = document.getElementById('licencias_adicionales');
+    const extrasHidden = document.getElementById('licencias_adicionales_hidden');
+    const planLicencias = {{ (plan_licencias or {'basico': 1, 'profesional': 2, 'empresarial': 5})|tojson }};
+    const puedeEditarLicencias = {{ 'true' if puede_editar_suscripcion else 'false' }};
+    function licenciasDelPlan(plan) {
+        const valor = Number(planLicencias[plan]);
+        return Number.isFinite(valor) && valor > 0 ? valor : 1;
+    }
+    function extrasActuales() {
+        if (planSelect && planSelect.value === 'basico') {
+            return 0;
+        }
+        if (extrasSelect && !extrasSelect.disabled) {
+            return Number(extrasSelect.value || 0) || 0;
+        }
+        if (extrasHidden) {
+            return Number(extrasHidden.value || 0) || 0;
+        }
+        return 0;
+    }
+    function aplicarLicenciasDelPlan() {
+        if (!planSelect) {
+            return;
+        }
+        const incluidas = licenciasDelPlan(planSelect.value);
+        const admiteExtras = puedeEditarLicencias && planSelect.value !== 'basico';
+        if (extrasSelect) {
+            extrasSelect.disabled = !admiteExtras;
+            if (!admiteExtras) {
+                extrasSelect.value = '0';
+            }
+        }
+        if (extrasHidden) {
+            extrasHidden.value = String(admiteExtras ? extrasActuales() : 0);
+            extrasHidden.disabled = admiteExtras;
+        }
+        const total = incluidas + extrasActuales();
+        if (licenciasIncluidas) {
+            licenciasIncluidas.value = incluidas;
+        }
+        if (licenciasVista) {
+            licenciasVista.value = total;
+        }
+        if (licencias) {
+            licencias.value = total;
+        }
+    }
     function ajustarPlanPorTipo() {
         if (!planSelect || planSelect.disabled) {
             return;
@@ -483,13 +577,18 @@
         });
         if (esCentro && planSelect.value !== 'empresarial') {
             planSelect.value = 'empresarial';
-            if (licencias && !licencias.readOnly && Number(licencias.value || 0) < 5) {
-                licencias.value = 5;
-            }
         }
+        aplicarLicenciasDelPlan();
+    }
+    if (planSelect) {
+        planSelect.addEventListener('change', aplicarLicenciasDelPlan);
+    }
+    if (extrasSelect) {
+        extrasSelect.addEventListener('change', aplicarLicenciasDelPlan);
     }
     tipoEmpresa.addEventListener('change', ajustarPlanPorTipo);
     ajustarPlanPorTipo();
+    aplicarLicenciasDelPlan();
 
     // Quitar guiones/espacios al cargar para que el patrón HTML5 no bloquee el submit.
     const telefono = document.getElementById('telefono');

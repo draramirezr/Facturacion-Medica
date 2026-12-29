@@ -55,7 +55,7 @@ def _lineas_de_pago(tenant_id, pago):
     }]
 
 
-FACTURAS_ANTIGUAS_PAGO = 5
+FACTURAS_PENDIENTES_PAGO = 200
 
 
 def _ars_del_pago(tenant_id, pago_id):
@@ -85,7 +85,7 @@ def _consultar_facturas_pago(tenant_id, pago_id, extra_where='', extra_params=()
     '''
     return execute_query(
         f'''
-        SELECT f.id, f.numero_factura, f.nombre_ars, f.ars_id, f.total,
+        SELECT f.id, f.numero_factura, f.ncf, f.nombre_ars, f.ars_id, f.total,
                f.fecha_emision, f.estado, {saldo} AS monto_pagado
         FROM facturas f
         LEFT JOIN pago_facturas pf
@@ -119,7 +119,9 @@ def _agregar_facturas_unicas(destino, filas):
     return destino
 
 
-def _facturas_disponibles_pago(tenant_id, pago_id=None, ars_id=None, numero_factura=''):
+def _facturas_disponibles_pago(
+    tenant_id, pago_id=None, ars_id=None, numero_factura='', factura_id=None,
+):
     pago_id = pago_id or 0
     numero = sanitize_input(numero_factura or '', max_length=40).strip()
     facturas = []
@@ -140,6 +142,23 @@ def _facturas_disponibles_pago(tenant_id, pago_id=None, ars_id=None, numero_fact
                 extra_params=(pago_id,),
                 orden='f.fecha_emision ASC, f.id ASC',
                 limite=50,
+            ),
+        )
+    if factura_id:
+        extra = 'AND f.id = %s'
+        params = [factura_id]
+        if ars_id:
+            extra += ' AND f.ars_id = %s'
+            params.append(ars_id)
+        _agregar_facturas_unicas(
+            facturas,
+            _consultar_facturas_pago(
+                tenant_id,
+                pago_id,
+                extra_where=extra,
+                extra_params=tuple(params),
+                orden='f.fecha_emision ASC, f.id ASC',
+                limite=1,
             ),
         )
     if numero:
@@ -168,7 +187,7 @@ def _facturas_disponibles_pago(tenant_id, pago_id=None, ars_id=None, numero_fact
                 extra_where='AND f.ars_id = %s',
                 extra_params=(ars_id,),
                 orden='f.fecha_emision ASC, f.id ASC',
-                limite=FACTURAS_ANTIGUAS_PAGO,
+                limite=FACTURAS_PENDIENTES_PAGO,
             ),
         )
     return facturas
@@ -178,6 +197,7 @@ def _contexto_formulario_pago(tenant_id, pago=None):
     pago_id = pago['id'] if pago else None
     ars_id = validate_int(request.args.get('ars_id'), min_value=1, default=None)
     numero = sanitize_input(request.args.get('numero', ''), max_length=40)
+    factura_id = validate_int(request.args.get('factura_id'), min_value=1, default=None)
     if not ars_id and pago_id:
         ars_id = _ars_del_pago(tenant_id, pago_id)
     ars_list = execute_query(
@@ -194,6 +214,7 @@ def _contexto_formulario_pago(tenant_id, pago=None):
         pago_id=pago_id,
         ars_id=ars_id,
         numero_factura=numero,
+        factura_id=factura_id,
     )
     lineas = {}
     if pago:
@@ -204,6 +225,7 @@ def _contexto_formulario_pago(tenant_id, pago=None):
         'ars_list': ars_list,
         'ars_id': ars_id,
         'numero_factura': numero,
+        'factura_id': factura_id,
         'facturas_list': facturas_list,
         'lineas_por_factura': lineas,
         'fecha_actual': (

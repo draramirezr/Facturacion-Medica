@@ -23,7 +23,9 @@ def api_buscar_pacientes():
     digits = re.sub(r'\D', '', termino)
     phone_pattern = f'%{digits}%' if len(digits) >= 3 else patron
     from services.centro_contexto import sql_filtro_paciente_por_centro
+    from services.pacientes_estado import asegurar_columnas_estado_paciente
 
+    asegurar_columnas_estado_paciente()
     query = """
         SELECT p.id, p.nombre, p.cedula, p.nss, p.telefono, p.email,
                p.fecha_nacimiento, p.sexo, p.direccion,
@@ -33,6 +35,7 @@ def api_buscar_pacientes():
         LEFT JOIN ars a
           ON a.id=p.ars_id AND a.tenant_id=p.tenant_id
         WHERE p.tenant_id=%s
+          AND p.activo=1
     """
     params = [get_current_tenant_id()]
     filtro_centro, params_centro = sql_filtro_paciente_por_centro('p')
@@ -104,10 +107,12 @@ def api_busqueda_global():
     digits = re.sub(r'\D', '', termino)
     phone_pattern = f'%{digits}%' if len(digits) >= 3 else patron
     results = []
+    from services.pacientes_estado import asegurar_columnas_estado_paciente
+    asegurar_columnas_estado_paciente()
     pacientes = execute_query(
         """
         SELECT id, nombre, cedula, nss, telefono FROM pacientes
-        WHERE tenant_id=%s
+        WHERE tenant_id=%s AND activo=1
           AND (nombre LIKE %s OR cedula LIKE %s OR nss LIKE %s
                OR REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
                     COALESCE(telefono,''),'-',''),' ',''),'(',''),')',''),'+','')
@@ -239,7 +244,9 @@ def _add_clinical_results(results, tenant_id, patron, phone_pattern):
             'icono': 'fas fa-file-medical',
             'url': url_for('facturacion_licencia_medica_ver', licencia_id=item['id']),
         })
-    appointments = execute_query(
+    from services.plan_features import tenant_plan_con_agenda
+
+    appointments = [] if not tenant_plan_con_agenda(tenant_id) else execute_query(
         """
         SELECT c.id, c.fecha, c.hora, c.motivo, c.estado,
                p.nombre AS paciente_nombre, m.nombre AS medico_nombre

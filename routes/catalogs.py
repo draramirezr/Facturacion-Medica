@@ -15,7 +15,19 @@ from routes.support import (
     error_cedula, error_rnc, validate_digits, validate_email,
 )
 from services.catalogos_ars import sembrar_ars_tenant
-from services.subscriptions import check_medico_catalog_limit, get_empresa_info
+from services.medico_usuarios import (
+    actualizar_usuario_de_medico,
+    crear_usuario_para_medico,
+    desactivar_usuario_de_medico,
+    email_usuario_ocupado,
+    reactivar_usuario_de_medico,
+    usuario_de_medico,
+)
+from services.subscriptions import (
+    check_medico_catalog_limit,
+    get_empresa_info,
+    sincronizar_licencias_usadas,
+)
 
 NCF_TIPOS_TRADICIONALES = {
     'B01': 'Factura de Crédito Fiscal',
@@ -142,10 +154,10 @@ def facturacion_ars_nuevo():
         activo = 1 if request.form.get('activo') == '1' else 0
         
         if not nombre_ars or not rnc:
-            flash('El nombre y el RNC son obligatorios', 'error')
+            flash('El nombre y el RNC son obligatorios. No se puede crear una ARS sin RNC.', 'error')
             return redirect(url_for('facturacion_ars_nuevo'))
 
-        if not validate_digits(rnc, 9):
+        if not validate_digits(rnc, 9) or rnc == '000000000':
             flash('El RNC debe tener 9 números, sin guiones.', 'error')
             return redirect(url_for('facturacion_ars_nuevo'))
         if error_rnc(rnc):
@@ -207,10 +219,10 @@ def facturacion_ars_editar(ars_id):
         activo = 1 if request.form.get('activo') == '1' else 0
         
         if not nombre_ars or not rnc:
-            flash('El nombre y el RNC son obligatorios', 'error')
+            flash('El nombre y el RNC son obligatorios. No se puede guardar una ARS sin RNC.', 'error')
             return redirect(url_for('facturacion_ars_editar', ars_id=ars_id))
 
-        if not validate_digits(rnc, 9):
+        if not validate_digits(rnc, 9) or rnc == '000000000':
             flash('El RNC debe tener 9 números, sin guiones.', 'error')
             return redirect(url_for('facturacion_ars_editar', ars_id=ars_id))
         if error_rnc(rnc):
@@ -297,6 +309,7 @@ def facturacion_medicos():
 
 @login_required
 @permission_required('catalogos.crear')
+@transactional_methods('POST')
 def facturacion_medicos_nuevo():
     """Crear nuevo médico"""
     tenant_id = get_current_tenant_id()
@@ -313,7 +326,7 @@ def facturacion_medicos_nuevo():
         exequatur = sanitize_input(request.form.get('exequatur', ''), 10)
         especialidad = get_especialidad_form(request.form)
         telefono = sanitize_input(request.form.get('telefono', ''), 20)
-        email = request.form.get('email', '').strip()
+        email = request.form.get('email', '').strip().lower()
         cedula = sanitize_input(request.form.get('cedula', ''), 20)
         factura = 1 if request.form.get('factura') == '1' else 0
         
@@ -348,12 +361,50 @@ def facturacion_medicos_nuevo():
         if repetido:
             flash(repetido, 'error')
             return redirect(url_for('facturacion_medicos_nuevo'))
-        execute_update('''
+        if email_usuario_ocupado(email):
+            flash('Ya existe un usuario con ese correo. Usa otro correo para el médico.', 'error')
+            return redirect(url_for('facturacion_medicos_nuevo'))
+        medico_id = execute_update('''
             INSERT INTO medicos (tenant_id, nombre, exequatur, especialidad, telefono, email, cedula, activo, factura)
             VALUES (%s, %s, %s, %s, %s, %s, %s, 1, %s)
         ''', (tenant_id, nombre, exequatur, especialidad, telefono, email, cedula, factura))
-        
-        flash(f'Médico {nombre} creado exitosamente', 'success')
+        if not medico_id:
+            flash('No se pudo registrar el médico. Intente de nuevo.', 'error')
+            return redirect(url_for('facturacion_medicos_nuevo'))
+        try:
+            _, token = crear_usuario_para_medico(
+                tenant_id, medico_id, nombre, email,
+            )
+        except ValueError as error:
+            execute_update(
+                'DELETE FROM medicos WHERE id=%s AND tenant_id=%s',
+                (medico_id, tenant_id),
+            )
+            flash(str(error), 'error')
+            return redirect(url_for('facturacion_medicos_nuevo'))
+        from services.account_activation import enviar_invitacion_activacion
+        enviado, detalle = enviar_invitacion_activacion(
+            tenant_id, nombre, email, token,
+        )
+        if enviado:
+            if isinstance(detalle, str) and detalle.startswith('http'):
+                flash(
+                    f'Médico {nombre} creado con su usuario. '
+                    f'Enlace de activación (desarrollo): {detalle}',
+                    'info',
+                )
+            else:
+                flash(
+                    f'Médico {nombre} creado con su usuario. '
+                    f'Se envió un correo a {email} para activar la cuenta.',
+                    'success',
+                )
+        else:
+            flash(
+                f'Médico {nombre} creado con su usuario, '
+                f'pero no se pudo enviar el correo: {detalle}',
+                'warning',
+            )
         return redirect(url_for('facturacion_medicos'))
     
     return render_template(
@@ -364,6 +415,7 @@ def facturacion_medicos_nuevo():
 
 @login_required
 @permission_required('catalogos.editar')
+@transactional_methods('POST')
 def facturacion_medicos_editar(medico_id):
     """Editar médico"""
     
@@ -378,7 +430,7 @@ def facturacion_medicos_editar(medico_id):
         exequatur = sanitize_input(request.form.get('exequatur', ''), 10)
         especialidad = get_especialidad_form(request.form)
         telefono = sanitize_input(request.form.get('telefono', ''), 20)
-        email = request.form.get('email', '').strip()
+        email = request.form.get('email', '').strip().lower()
         cedula = sanitize_input(request.form.get('cedula', ''), 20)
         activo = 1 if request.form.get('activo') == '1' else 0
         factura = 1 if request.form.get('factura') == '1' else 0
@@ -413,6 +465,13 @@ def facturacion_medicos_editar(medico_id):
         if repetido:
             flash(repetido, 'error')
             return redirect(url_for('facturacion_medicos_editar', medico_id=medico_id))
+        vinculado = usuario_de_medico(tenant_id, medico_id)
+        if email_usuario_ocupado(
+            email,
+            excluir_usuario_id=(vinculado or {}).get('id'),
+        ):
+            flash('Ya existe un usuario con ese correo. Usa otro correo para el médico.', 'error')
+            return redirect(url_for('facturacion_medicos_editar', medico_id=medico_id))
         if activo and not medico.get('activo'):
             ok_medico, _, _, msg_medico = check_medico_catalog_limit(tenant_id)
             if not ok_medico:
@@ -423,8 +482,63 @@ def facturacion_medicos_editar(medico_id):
             SET nombre = %s, exequatur = %s, especialidad = %s, telefono = %s, email = %s, cedula = %s, activo = %s, factura = %s
             WHERE id = %s AND tenant_id = %s
         ''', (nombre, exequatur, especialidad, telefono, email, cedula, activo, factura, medico_id, tenant_id))
-        
-        flash(f'Médico {nombre} actualizado exitosamente', 'success')
+        aviso_usuario = None
+        token = None
+        try:
+            if activo:
+                if medico.get('activo'):
+                    if vinculado:
+                        actualizar_usuario_de_medico(
+                            tenant_id, medico_id, nombre, email,
+                        )
+                    else:
+                        _, token = crear_usuario_para_medico(
+                            tenant_id, medico_id, nombre, email,
+                        )
+                else:
+                    _, token = reactivar_usuario_de_medico(
+                        tenant_id, medico_id, nombre, email,
+                    )
+            elif medico.get('activo'):
+                desactivar_usuario_de_medico(tenant_id, medico_id)
+            else:
+                actualizar_usuario_de_medico(
+                    tenant_id, medico_id, nombre, email,
+                )
+        except ValueError as error:
+            aviso_usuario = str(error)
+        sincronizar_licencias_usadas(tenant_id)
+        if token:
+            from services.account_activation import enviar_invitacion_activacion
+            enviado, detalle = enviar_invitacion_activacion(
+                tenant_id, nombre, email, token,
+            )
+            if enviado and isinstance(detalle, str) and detalle.startswith('http'):
+                flash(
+                    f'Médico {nombre} actualizado y usuario creado. '
+                    f'Enlace de activación (desarrollo): {detalle}',
+                    'info',
+                )
+            elif enviado:
+                flash(
+                    f'Médico {nombre} actualizado y usuario creado. '
+                    f'Se envió un correo a {email} para activar la cuenta.',
+                    'success',
+                )
+            else:
+                flash(
+                    f'Médico {nombre} actualizado y usuario creado, '
+                    f'pero no se pudo enviar el correo: {detalle}',
+                    'warning',
+                )
+        elif aviso_usuario:
+            flash(
+                f'Médico {nombre} actualizado, pero no se creó su usuario: '
+                f'{aviso_usuario}',
+                'warning',
+            )
+        else:
+            flash(f'Médico {nombre} actualizado exitosamente', 'success')
         return redirect(url_for('facturacion_medicos'))
     
     return render_template(
@@ -435,6 +549,7 @@ def facturacion_medicos_editar(medico_id):
 
 @login_required
 @permission_required('catalogos.eliminar')
+@transactional_methods('POST')
 def facturacion_medicos_eliminar(medico_id):
     """Eliminar médico"""
     
@@ -443,7 +558,9 @@ def facturacion_medicos_eliminar(medico_id):
         flash('No tienes acceso a este médico', 'error')
         return redirect(url_for('facturacion_medicos'))
     
+    desactivar_usuario_de_medico(tenant_id, medico_id)
     execute_update('DELETE FROM medicos WHERE id = %s AND tenant_id = %s', (medico_id, tenant_id))
+    sincronizar_licencias_usadas(tenant_id)
     flash('Médico eliminado exitosamente', 'success')
     return redirect(url_for('facturacion_medicos'))
 

@@ -6,7 +6,7 @@ from decimal import Decimal
 from io import BytesIO
 
 from flask import flash, jsonify, redirect, render_template, request, send_file, url_for
-from flask_login import login_required
+from flask_login import current_user, login_required
 
 from auth import permission_required
 from core.database import execute_query, execute_update
@@ -31,8 +31,14 @@ def facturacion_pacientes():
     """Lista de pacientes - Filtrado por tenant"""
     from services.centro_contexto import sql_filtro_paciente_por_centro
 
+    from services.pacientes_estado import asegurar_columnas_estado_paciente
+
+    asegurar_columnas_estado_paciente()
     tenant_id = get_current_tenant_id()
     search = request.args.get('search', '').strip()
+    estado = request.args.get('estado', 'activos').strip().lower()
+    if estado not in {'activos', 'inactivos'}:
+        estado = 'activos'
     
     query = '''
         SELECT p.*, a.nombre as ars_nombre,
@@ -43,8 +49,9 @@ def facturacion_pacientes():
         LEFT JOIN centros_medicos cm
           ON cm.id = p.centro_medico_id AND cm.tenant_id = p.tenant_id
         WHERE p.tenant_id = %s
+          AND p.activo = %s
     '''
-    params = [tenant_id]
+    params = [tenant_id, 0 if estado == 'inactivos' else 1]
     filtro_centro, params_centro = sql_filtro_paciente_por_centro('p')
     query += filtro_centro
     params.extend(params_centro)
@@ -77,6 +84,7 @@ def facturacion_pacientes():
         'facturacion/pacientes.html',
         pacientes_list=pacientes_list,
         search=search,
+        estado=estado,
     )
 
 @login_required
@@ -442,19 +450,74 @@ def facturacion_pacientes_editar(paciente_id):
 @login_required
 @permission_required('pacientes.eliminar')
 def facturacion_pacientes_eliminar(paciente_id):
-    """Eliminar paciente"""
+    """Inactivar paciente. Los registros no se eliminan."""
+    from services.pacientes_estado import (
+        asegurar_columnas_estado_paciente,
+        nota_inactivacion_valida,
+        paciente_esta_activo,
+    )
+
+    asegurar_columnas_estado_paciente()
     tenant_id = get_current_tenant_id()
-    
-    # Verificar que el paciente existe y pertenece al tenant
-    paciente = execute_query('SELECT id FROM pacientes WHERE id = %s AND tenant_id = %s', (paciente_id, tenant_id))
+    paciente = execute_query(
+        'SELECT id, activo FROM pacientes WHERE id = %s AND tenant_id = %s',
+        (paciente_id, tenant_id),
+    )
     if not paciente:
         flash('Paciente no encontrado', 'error')
         return redirect(url_for('facturacion_pacientes'))
-    
-    # Eliminar el paciente
-    execute_update('DELETE FROM pacientes WHERE id = %s AND tenant_id = %s', (paciente_id, tenant_id))
-    
-    flash('Paciente eliminado exitosamente', 'success')
+    if not paciente_esta_activo(paciente):
+        flash('Este paciente ya está inactivo', 'warning')
+        return redirect(url_for('facturacion_pacientes', estado='inactivos'))
+
+    nota = nota_inactivacion_valida(request.form.get('nota_inactivacion'))
+    if not nota:
+        flash('Debe indicar una nota de al menos 5 caracteres para inactivar al paciente', 'error')
+        return redirect(url_for('facturacion_pacientes'))
+
+    execute_update(
+        '''
+        UPDATE pacientes
+        SET activo=0, nota_inactivacion=%s, inactivado_en=NOW(), inactivado_por=%s
+        WHERE id=%s AND tenant_id=%s
+        ''',
+        (nota, getattr(current_user, 'id', None), paciente_id, tenant_id),
+    )
+    flash('Paciente inactivado. El expediente y el historial se conservan.', 'success')
+    return redirect(url_for('facturacion_pacientes'))
+
+
+@login_required
+@permission_required('pacientes.eliminar')
+def facturacion_pacientes_reactivar(paciente_id):
+    """Reactivar un paciente inactivo."""
+    from services.pacientes_estado import (
+        asegurar_columnas_estado_paciente,
+        paciente_esta_activo,
+    )
+
+    asegurar_columnas_estado_paciente()
+    tenant_id = get_current_tenant_id()
+    paciente = execute_query(
+        'SELECT id, activo FROM pacientes WHERE id = %s AND tenant_id = %s',
+        (paciente_id, tenant_id),
+    )
+    if not paciente:
+        flash('Paciente no encontrado', 'error')
+        return redirect(url_for('facturacion_pacientes', estado='inactivos'))
+    if paciente_esta_activo(paciente):
+        flash('Este paciente ya está activo', 'warning')
+        return redirect(url_for('facturacion_pacientes'))
+
+    execute_update(
+        '''
+        UPDATE pacientes
+        SET activo=1, inactivado_en=NULL, inactivado_por=NULL
+        WHERE id=%s AND tenant_id=%s
+        ''',
+        (paciente_id, tenant_id),
+    )
+    flash('Paciente reactivado', 'success')
     return redirect(url_for('facturacion_pacientes'))
 
 @login_required
@@ -667,8 +730,14 @@ def facturacion_pacientes_exportar_excel():
         flash('La funcionalidad de Excel no está disponible', 'error')
         return redirect(url_for('facturacion_pacientes'))
     
+    from services.pacientes_estado import asegurar_columnas_estado_paciente
+
+    asegurar_columnas_estado_paciente()
     tenant_id = get_current_tenant_id()
     search = request.args.get('search', '').strip()
+    estado = request.args.get('estado', 'activos').strip().lower()
+    if estado not in {'activos', 'inactivos'}:
+        estado = 'activos'
     
     # Obtener pacientes con el mismo filtro que la vista
     query = '''
@@ -677,8 +746,9 @@ def facturacion_pacientes_exportar_excel():
         LEFT JOIN ars a
           ON p.ars_id = a.id AND a.tenant_id = p.tenant_id
         WHERE p.tenant_id = %s
+          AND p.activo = %s
     '''
-    params = [tenant_id]
+    params = [tenant_id, 0 if estado == 'inactivos' else 1]
     
     if search:
         query += (
@@ -871,6 +941,7 @@ def register_patient_routes(app):
     app.add_url_rule('/facturacion/pacientes/<int:paciente_id>/actualizar-cedula', endpoint='facturacion_paciente_actualizar_cedula', view_func=facturacion_paciente_actualizar_cedula, methods=['POST'])
     app.add_url_rule('/facturacion/pacientes/<int:paciente_id>/editar', endpoint='facturacion_pacientes_editar', view_func=facturacion_pacientes_editar, methods=['GET', 'POST'])
     app.add_url_rule('/facturacion/pacientes/<int:paciente_id>/eliminar', endpoint='facturacion_pacientes_eliminar', view_func=facturacion_pacientes_eliminar, methods=['POST'])
+    app.add_url_rule('/facturacion/pacientes/<int:paciente_id>/reactivar', endpoint='facturacion_pacientes_reactivar', view_func=facturacion_pacientes_reactivar, methods=['POST'])
     app.add_url_rule('/facturacion/pacientes-pendientes/<int:paciente_id>/eliminar', endpoint='facturacion_pacientes_pendientes_eliminar', view_func=facturacion_pacientes_pendientes_eliminar, methods=['POST'])
     app.add_url_rule('/api/facturacion/pacientes-pendientes/<int:paciente_id>', endpoint='api_facturacion_pacientes_pendientes_get', view_func=api_facturacion_pacientes_pendientes_get, methods=['GET'])
     app.add_url_rule('/api/facturacion/pacientes-pendientes/<int:paciente_id>', endpoint='api_facturacion_pacientes_pendientes_update', view_func=api_facturacion_pacientes_pendientes_update, methods=['PUT'])

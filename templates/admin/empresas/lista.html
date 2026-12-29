@@ -42,27 +42,34 @@
         white-space: nowrap;
         vertical-align: middle;
     }
-    .th-sort {
+    .table-empresas th a.th-sort,
+    .table-empresas th a.th-sort:hover,
+    .table-empresas th a.th-sort:focus {
         display: inline-flex;
         align-items: center;
         gap: 0.35rem;
-        color: #fff !important;
+        color: #FFFFFF !important;
         text-decoration: none;
         font-weight: 600;
     }
-    .th-sort:hover {
-        color: #fff !important;
+    .table-empresas th a.th-sort:hover {
         opacity: 0.92;
         text-decoration: underline;
     }
-    .th-sort .fa-sort,
-    .th-sort .fa-sort-up,
-    .th-sort .fa-sort-down {
+    .table-empresas th a.th-sort .fa-sort,
+    .table-empresas th a.th-sort .fa-sort-up,
+    .table-empresas th a.th-sort .fa-sort-down {
         font-size: 0.75rem;
+        color: #FFFFFF !important;
         opacity: 0.85;
     }
-    .th-sort:not(.th-sort-active) .fa-sort {
+    .table-empresas th a.th-sort:not(.th-sort-active) .fa-sort {
         opacity: 0.45;
+    }
+    html[data-color-mode="dark"] .ars-content .table-empresas thead th,
+    html[data-color-mode="dark"] .ars-content .table-empresas thead th a.th-sort,
+    html[data-color-mode="dark"] .ars-content .table-empresas thead th a.th-sort:hover {
+        color: #FFFFFF !important;
     }
     
     .table-empresas td {

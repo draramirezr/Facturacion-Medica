@@ -199,7 +199,7 @@
                 </a>
                 {% endif %}
                 {% if can('reportes.exportar') %}
-                <a href="{{ url_for('facturacion_pacientes_exportar_excel', search=search) }}" class="btn btn-volver">
+                <a href="{{ url_for('facturacion_pacientes_exportar_excel', search=search, estado=estado) }}" class="btn btn-volver">
                     <i class="fas fa-file-excel me-2"></i>Descargar Excel
                 </a>
                 {% endif %}
@@ -210,6 +210,7 @@
     <!-- Búsqueda -->
     <div class="search-box">
         <form method="GET" action="{{ url_for('facturacion_pacientes') }}" class="row g-3 align-items-end">
+            <input type="hidden" name="estado" value="{{ estado }}">
             <div class="col-12">
                 <label class="form-label patients-search-label">
                     <i class="fas fa-search me-1"></i>Buscar Paciente
@@ -241,11 +242,21 @@
         </form>
         {% if search %}
         <div class="mt-2">
-            <a href="{{ url_for('facturacion_pacientes') }}" class="text-decoration-none patients-clear-link">
+            <a href="{{ url_for('facturacion_pacientes', estado=estado) }}" class="text-decoration-none patients-clear-link">
                 <i class="fas fa-times-circle me-1"></i>Limpiar búsqueda
             </a>
         </div>
         {% endif %}
+        <div class="d-flex gap-2 mt-3">
+            <a href="{{ url_for('facturacion_pacientes', search=search, estado='activos') }}"
+               class="btn btn-sm {% if estado == 'activos' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                Activos
+            </a>
+            <a href="{{ url_for('facturacion_pacientes', search=search, estado='inactivos') }}"
+               class="btn btn-sm {% if estado == 'inactivos' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                Inactivos
+            </a>
+        </div>
     </div>
 
     <!-- Tabla de Pacientes -->
@@ -266,6 +277,12 @@
                     <tr>
                         <td>
                             <strong class="patients-name">{{ paciente['nombre'] }}</strong>
+                            {% if estado == 'inactivos' %}
+                            <span class="badge-unico ms-2">Inactivo</span>
+                            {% if paciente['nota_inactivacion'] %}
+                            <div class="patients-empty-hint">{{ paciente['nota_inactivacion'] }}</div>
+                            {% endif %}
+                            {% endif %}
                         </td>
                         <td>{{ paciente['cedula'] or 'Sin cédula' }}</td>
                         <td>{{ paciente['telefono'] or 'Sin teléfono' }}</td>
@@ -284,14 +301,22 @@
                                     <i class="fas fa-edit"></i> Editar
                                 </a>
                                 {% endif %}
-                                {% if can('pacientes.eliminar') %}
-                            <a href="#"
-                               data-confirm-submit="¿Está seguro de eliminar este paciente?"
-                               data-submit-target="delete-form-paciente-{{ paciente['id'] }}"
-                                   class="btn btn-accion-editar">
-                                    <i class="fas fa-trash"></i> Eliminar
-                                </a>
-                                <form id="delete-form-paciente-{{ paciente['id'] }}" method="POST" action="{{ url_for('facturacion_pacientes_eliminar', paciente_id=paciente['id']) }}" class="hidden-delete-form">
+                                {% if can('pacientes.eliminar') and estado != 'inactivos' %}
+                                <button type="button"
+                                        class="btn btn-accion-editar"
+                                        title="Inactivar"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#inactivarPacienteModal"
+                                        data-paciente-id="{{ paciente['id'] }}"
+                                        data-paciente-nombre="{{ paciente['nombre'] }}">
+                                    <i class="fas fa-user-slash"></i> Inactivar
+                                </button>
+                                {% endif %}
+                                {% if can('pacientes.eliminar') and estado == 'inactivos' %}
+                                <form method="POST" action="{{ url_for('facturacion_pacientes_reactivar', paciente_id=paciente['id']) }}" data-confirm-submit="¿Reactivar a {{ paciente['nombre'] }}?">
+                                    <button type="submit" class="btn btn-accion-editar" title="Reactivar">
+                                        <i class="fas fa-user-check"></i> Reactivar
+                                    </button>
                                 </form>
                                 {% endif %}
                             </div>
@@ -308,9 +333,14 @@
                 {% if search %}
                     No se encontraron pacientes con "{{ search }}"
                 {% else %}
+                    {% if estado == 'inactivos' %}
+                    No hay pacientes inactivos
+                    {% else %}
                     No hay pacientes registrados aún
+                    {% endif %}
                 {% endif %}
             </p>
+            {% if estado != 'inactivos' %}
             <p class="patients-empty-hint">
                 Crea el primer paciente para comenzar.
             </p>
@@ -318,6 +348,7 @@
             <a href="{{ url_for('facturacion_pacientes_nuevo') }}" class="btn btn-primary mt-3">
                 <i class="fas fa-user-plus me-2"></i>Nuevo Paciente
             </a>
+            {% endif %}
             {% endif %}
         </div>
         {% endif %}
@@ -329,10 +360,49 @@
         {% if search %}
         Coincidencias mostradas: <strong>{{ pacientes_list|length }}</strong>
         {% else %}
+        {% if estado == 'inactivos' %}
+        Mostrando los <strong>{{ pacientes_list|length }}</strong> pacientes inactivos más recientes. Utiliza el buscador para localizar los demás.
+        {% else %}
         Mostrando los <strong>{{ pacientes_list|length }}</strong> pacientes registrados más recientemente. Utiliza el buscador para localizar los demás.
+        {% endif %}
         {% endif %}
     </div>
     {% endif %}
 </div>
+
+{% if can('pacientes.eliminar') %}
+<div class="modal fade" id="inactivarPacienteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="POST" id="inactivarPacienteForm" action="">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5">Inactivar paciente</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p>El paciente no se elimina. Su expediente e historial se conservan, pero dejará de aparecer en los listados activos.</p>
+                <p class="mb-2"><strong id="inactivarPacienteNombre"></strong></p>
+                <label class="form-label" for="nota_inactivacion">Nota de inactivación *</label>
+                <textarea class="form-control" id="nota_inactivacion" name="nota_inactivacion" rows="4" required minlength="5" maxlength="2000" placeholder="Indique el motivo de la inactivación"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" type="submit">Inactivar</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script nonce="{{ csp_nonce }}">
+document.getElementById('inactivarPacienteModal')?.addEventListener('show.bs.modal', (event) => {
+    const boton = event.relatedTarget;
+    const form = document.getElementById('inactivarPacienteForm');
+    const nombre = document.getElementById('inactivarPacienteNombre');
+    const nota = document.getElementById('nota_inactivacion');
+    if (!boton || !form) return;
+    form.action = `/facturacion/pacientes/${boton.dataset.pacienteId}/eliminar`;
+    if (nombre) nombre.textContent = boton.dataset.pacienteNombre || '';
+    if (nota) nota.value = '';
+});
+</script>
+{% endif %}
 {% endblock %}
 

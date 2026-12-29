@@ -296,7 +296,7 @@
                 <div>
                     <span class="eyebrow"><i class="fas fa-shield-heart"></i> La plataforma más completa para tu práctica</span>
                     <h1>El software de gestión de pacientes, médicos y centros de salud <span>en República Dominicana.</span></h1>
-                    <p class="hero-copy">ClinicRD es la opción para quien quiere un solo sistema: gestión de pacientes, consultorio o centro médico, historia clínica, recetas, licencias, agenda, turnos, ARS y facturación electrónica e-CF. Recepción, médico y administración trabajan el mismo expediente.</p>
+                    <p class="hero-copy">ClinicRD es la opción para quien quiere un solo sistema: gestión de pacientes, consultorio o centro médico, historia clínica, recetas, licencias, constancias, agenda, turnos, ARS y facturación electrónica e-CF. Recepción, médico y administración trabajan el mismo expediente.</p>
                     <div class="hero-actions">
                         <a class="button button-primary" href="{{ url_for('facturacion_menu') if current_user.is_authenticated else url_for('registro') }}">{{ 'Ir al panel' if current_user.is_authenticated else 'Probar 7 días gratis' }} <i class="fas fa-arrow-right"></i></a>
                         {% if not current_user.is_authenticated %}<a class="button button-secondary" href="{{ url_for('login') }}"><i class="fas fa-arrow-right-to-bracket"></i> Iniciar sesión</a>{% endif %}
@@ -341,20 +341,21 @@
             </div>
         </section>
 
-        <div class="trust-strip"><div class="container trust-inner"><span><i class="fas fa-calendar-day"></i> Citas reagendables</span><span><i class="fas fa-notes-medical"></i> Historia, recetas y licencias</span><span><i class="fas fa-file-excel"></i> Backup en Excel</span><span><i class="fas fa-comments"></i> Mensajería interna</span></div></div>
+        <div class="trust-strip"><div class="container trust-inner"><span><i class="fas fa-calendar-day"></i> Citas reagendables</span><span><i class="fas fa-notes-medical"></i> Historia, recetas, licencias y constancias</span><span><i class="fas fa-file-excel"></i> Backup en Excel</span><span><i class="fas fa-comments"></i> Mensajería interna</span></div></div>
 
         <section class="section section-white" id="beneficios">
             <div class="container">
                 <header class="section-head"><span class="section-label">Todo conectado</span><h2>Todo lo que necesitas en una sola plataforma</h2><p>Herramientas diseñadas para simplificar la gestión médica y financiera de tu institución.</p></header>
                 <div class="features">
-                    <article class="feature"><div class="feature-icon"><i class="fas fa-hospital-user"></i></div><h3>Paciente 360°</h3><p>Datos, aseguradora, consultas, citas (con reagendar), recetas, licencias y seguimiento en un solo expediente.</p></article>
-                    <article class="feature"><div class="feature-icon"><i class="fas fa-notes-medical"></i></div><h3>Historia por especialidad</h3><p>Signos vitales en la consulta, plantillas por especialidad, y pestañas de recetas y licencias vinculadas.</p></article>
+                    <article class="feature"><div class="feature-icon"><i class="fas fa-hospital-user"></i></div><h3>Paciente 360°</h3><p>Datos, aseguradora, consultas, citas (con reagendar), recetas, licencias, constancias y seguimiento en un solo expediente.</p></article>
+                    <article class="feature"><div class="feature-icon"><i class="fas fa-notes-medical"></i></div><h3>Historia por especialidad</h3><p>Signos vitales en la consulta, plantillas por especialidad, y pestañas de recetas, licencias y constancias vinculadas.</p></article>
                     <article class="feature"><div class="feature-icon"><i class="fas fa-ticket"></i></div><h3>Turnos y colas</h3><p>Recepción, cola propia del médico, tickets y pantalla pública para pacientes.</p></article>
                     <article class="feature"><div class="feature-icon"><i class="fas fa-user-shield"></i></div><h3>Roles configurables</h3><p>Define permisos por ventana y asigna a cada usuario solo las funciones necesarias.</p></article>
                     <article class="feature"><div class="feature-icon"><i class="fas fa-comments"></i></div><h3>Mensajería interna</h3><p>Comunicación privada entre los usuarios del mismo consultorio sin salir de ClinicRD.</p></article>
-                    <article class="feature"><div class="feature-icon"><i class="fas fa-calendar-check"></i></div><h3>Agenda conectada</h3><p>Programa, confirma y reagenda la misma cita sin duplicar al paciente. Lo completado no se reagenda.</p></article>
+                    <article class="feature"><div class="feature-icon"><i class="fas fa-calendar-check"></i></div><h3>Agenda conectada</h3><p>Programa, confirma y reagenda la misma cita, con QR para que el paciente agende. Disponible en Consultorio y Centro médico.</p></article>
                     <article class="feature"><div class="feature-icon"><i class="fas fa-file-invoice-dollar"></i></div><h3>Facturación médica</h3><p>Facturación electrónica e-CF, ARS, reclamaciones, pagos y seguimiento financiero organizado.</p></article>
                     <article class="feature"><div class="feature-icon"><i class="fas fa-file-excel"></i></div><h3>Respaldo del consultorio</h3><p>El administrador descarga un Excel por módulo, con barra de progreso, desde Configuración.</p></article>
+                    <article class="feature"><div class="feature-icon"><i class="fas fa-boxes-stacked"></i></div><h3>Almacén del centro médico</h3><p>Inventario de medicamentos y materiales, con entradas, salidas y existencias. Solo en el plan Centro médico.</p></article>
                 </div>
             </div>
         </section>
@@ -393,8 +394,7 @@
                             <li><i class="fas fa-user-doctor"></i>1 usuario incluido</li>
                             <li><i class="fas fa-hospital-user"></i>Pacientes ilimitados</li>
                             <li><i class="fas fa-notes-medical"></i>Historia clínica especializada</li>
-                            <li><i class="fas fa-qrcode"></i>Agenda inteligente + QR para citas</li>
-                            <li><i class="fas fa-prescription"></i>Recetas y licencias</li>
+                            <li><i class="fas fa-prescription"></i>Recetas, licencias y constancias</li>
                             <li><i class="fas fa-file-invoice"></i>Facturación electrónica</li>
                             <li><i class="fas fa-file-medical"></i>Reclamaciones</li>
                             <li><i class="fas fa-circle-notch"></i>Vista 360 del paciente</li>
@@ -412,6 +412,7 @@
                         <ul class="plan-limits">
                             <li><i class="fas fa-users"></i>2 usuarios incluidos</li>
                             <li><i class="fas fa-layer-group"></i>Todo lo del plan Independiente</li>
+                            <li><i class="fas fa-qrcode"></i>Agenda inteligente + QR para citas</li>
                             <li><i class="fas fa-user-shield"></i>Roles y permisos</li>
                             <li><i class="fas fa-user-plus"></i>Usuarios adicionales disponibles</li>
                         </ul>
@@ -429,6 +430,7 @@
                             <li><i class="fas fa-ticket"></i>Turnos y sala de espera</li>
                             <li><i class="fas fa-display"></i>Pantalla pública de turnos</li>
                             <li><i class="fas fa-kit-medical"></i>Historia clínica de emergencia</li>
+                            <li><i class="fas fa-boxes-stacked"></i>Almacén e inventario</li>
                             <li><i class="fas fa-comments"></i>Mensajería interna</li>
                             <li><i class="fas fa-user-plus"></i>Usuarios adicionales disponibles</li>
                         </ul>

@@ -312,7 +312,7 @@
             tipo.addEventListener('change', copiarSiMedico);
 
             // Plan sugerido según el tipo: los módulos de centro (turnos,
-            // emergencias, mensajería interna) solo vienen en el plan Centro médico.
+            // emergencias, almacén, mensajería interna) solo vienen en el plan Centro médico.
             const plan = document.getElementById('plan');
             const hint = document.getElementById('tipo_empresa_hint');
             const textoBase = hint ? hint.textContent : '';
@@ -331,7 +331,7 @@
                 });
                 if (esCentro) {
                     plan.value = 'empresarial';
-                    hint.textContent = 'Centro de salud: factura con el RNC del centro y usa el plan Centro médico (turnos, emergencias y mensajería interna).';
+                    hint.textContent = 'Centro de salud: factura con el RNC del centro y usa el plan Centro médico (turnos, emergencias, almacén y mensajería interna).';
                 } else if (tipo.value === 'medico') {
                     if (!plan.value) {
                         plan.value = 'basico';

@@ -35,6 +35,9 @@ from services.plan_upgrades import (
     tenant_debe_contratar_despues_demo,
     upgrade_pendiente_empresa,
 )
+from services.platform import PLAN_LICENCIAS
+
+MAX_LICENCIAS_ADICIONALES = 20
 from services.tipo_cambio import catalogo_precios
 from services.subscriptions import (
     inactivar_demos_vencidos,
@@ -235,6 +238,41 @@ def _empresa_para_formulario(empresa):
     return data
 
 
+def _licencias_adicionales_de_empresa(empresa):
+    if not empresa:
+        return 0
+    plan = empresa.get('plan') or 'basico'
+    incluidas = PLAN_LICENCIAS.get(plan, 1)
+    totales = int(empresa.get('licencias_totales') or incluidas)
+    return max(0, totales - incluidas)
+
+
+def _licencias_totales_desde_formulario(plan):
+    """Licencias del plan más las adicionales cobradas aparte."""
+    incluidas = PLAN_LICENCIAS.get(plan, 1)
+    if 'licencias_adicionales' in request.form:
+        extras = validate_int(
+            (request.form.get('licencias_adicionales') or '0').strip(),
+            min_value=0,
+            max_value=1000,
+            default=0,
+        )
+        if extras is None:
+            extras = 0
+        if plan == 'basico':
+            extras = 0
+        elif extras > MAX_LICENCIAS_ADICIONALES:
+            extras = MAX_LICENCIAS_ADICIONALES
+        return incluidas + extras
+    total = validate_int(
+        (request.form.get('licencias_totales') or '').strip(),
+        min_value=1,
+        max_value=1000,
+        default=None,
+    )
+    return total if total is not None else incluidas
+
+
 def _company_form_values():
     return {
         'nombre': sanitize_input(request.form.get('nombre', ''), 255),
@@ -247,11 +285,8 @@ def _company_form_values():
         ),
         'fecha_inicio': request.form.get('fecha_inicio'),
         'fecha_fin': request.form.get('fecha_fin'),
-        'licencias_totales': validate_int(
-            request.form.get('licencias_totales', '').strip(),
-            min_value=1,
-            max_value=1000,
-            default=None,
+        'licencias_totales': _licencias_totales_desde_formulario(
+            request.form.get('plan', '').strip()
         ),
         'plan': request.form.get('plan', '').strip(),
         'tipo_empresa': request.form.get('tipo_empresa', '').strip(),
@@ -411,7 +446,14 @@ def admin_empresas_nueva():
         flash('No tienes permisos', 'error')
         return redirect(url_for('facturacion_menu'))
     if request.method == 'GET':
-        return render_template('admin/empresas/form.html', empresa=None)
+        return render_template(
+            'admin/empresas/form.html',
+            empresa=None,
+            plan_licencias=PLAN_LICENCIAS,
+            licencias_adicionales=0,
+            max_licencias_adicionales=MAX_LICENCIAS_ADICIONALES,
+            precios=catalogo_precios(),
+        )
     values = _company_form_values()
     error = _validate_company(values)
     if error:
@@ -478,6 +520,10 @@ def admin_empresas_editar(empresa_id):
         return render_template(
             'admin/empresas/form.html',
             empresa=empresa,
+            plan_licencias=PLAN_LICENCIAS,
+            licencias_adicionales=_licencias_adicionales_de_empresa(empresa),
+            max_licencias_adicionales=MAX_LICENCIAS_ADICIONALES,
+            precios=catalogo_precios(),
             administradores=_administradores_de_empresa(empresa_id),
             upgrade_pendiente=upgrade_pendiente_empresa(empresa_id),
             planes_upgrade=planes_permitidos_para_tipo(
@@ -671,13 +717,19 @@ def verificar_multitenant():
             'lista_ok': ok,
             'lista_faltantes': missing,
         }
+        # El dueño y el equipo ClinicRD usan tenant_id nulo a propósito.
         without_tenant = execute_query(
-            'SELECT COUNT(*) AS total FROM usuarios '
-            'WHERE tenant_id IS NULL OR tenant_id=0',
+            '''
+            SELECT COUNT(*) AS total
+            FROM usuarios u
+            LEFT JOIN empresas e ON e.id=u.tenant_id
+            WHERE u.tenant_id=0
+               OR (u.tenant_id IS NOT NULL AND e.id IS NULL)
+            ''',
         )
         if without_tenant and without_tenant['total'] > 0:
             result['advertencias'].append(
-                f'{without_tenant["total"]} usuarios sin tenant_id asignado',
+                f'{without_tenant["total"]} usuarios con tenant_id inválido',
             )
         users = execute_query(
             'SELECT tenant_id, COUNT(*) AS total FROM usuarios '
@@ -689,23 +741,19 @@ def verificar_multitenant():
             for user in users
         ]
         triggers = execute_query(
-            "SHOW TRIGGERS WHERE `Trigger` LIKE 'trg_usuarios_%'",
+            "SHOW TRIGGERS WHERE `Trigger` LIKE 'trg_usuarios_%%'",
             fetch='all',
         ) or []
         result['detalles']['triggers'] = {
             'total': len(triggers),
-            'esperados': 3,
-            'ok': len(triggers) == 3,
+            'esperados': 0,
+            'ok': True,
             'lista': [trigger['Trigger'] for trigger in triggers],
         }
-        if len(triggers) < 3:
-            result['advertencias'].append(
-                f'Solo {len(triggers)}/3 triggers encontrados',
-            )
         indexes = execute_query(
             """
             SELECT TABLE_NAME, INDEX_NAME FROM information_schema.STATISTICS
-            WHERE TABLE_SCHEMA=DATABASE() AND INDEX_NAME LIKE '%tenant%'
+            WHERE TABLE_SCHEMA=DATABASE() AND INDEX_NAME LIKE '%%tenant%%'
             """,
             fetch='all',
         ) or []

@@ -135,6 +135,13 @@ def _medico(tenant_id, centro_id, telefono, correo):
     )
     if fila:
         return fila
+    empresa = execute_query(
+        'SELECT tipo_empresa FROM empresas WHERE id=%s',
+        (tenant_id,),
+    ) or {}
+    # El consultorio individual registra su médico real al entrar; no inventar cédula.
+    if (empresa.get('tipo_empresa') or 'medico') == 'medico':
+        return None
     medico_id = execute_update(
         '''
         INSERT INTO medicos (

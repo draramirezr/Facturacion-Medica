@@ -21,13 +21,19 @@ def _reply_soporte():
     )
 
 
-def _pie_correo():
-    soporte = html.escape(_reply_soporte())
+def _pie_correo(mostrar_ayuda=True):
+    ayuda = ''
+    if mostrar_ayuda:
+        soporte = html.escape(_reply_soporte())
+        ayuda = (
+            f'<p style="margin:24px 0 0;font-size:13px;color:#666;">'
+            f'¿Necesita ayuda? Escríbanos a '
+            f'<a href="mailto:{soporte}">{soporte}</a>.</p>'
+        )
+    margen = '8px' if mostrar_ayuda else '24px'
     return (
-        f'<p style="margin:24px 0 0;font-size:13px;color:#666;">'
-        f'¿Necesita ayuda? Escríbanos a '
-        f'<a href="mailto:{soporte}">{soporte}</a>.</p>'
-        f'<p style="margin:8px 0 0;font-size:12px;color:#999;">'
+        f'{ayuda}'
+        f'<p style="margin:{margen} 0 0;font-size:12px;color:#999;">'
         f'{html.escape(PRODUCTO["nombre"])} · Gestión para consultorios y centros de salud'
         f'</p>'
     )
@@ -40,7 +46,10 @@ def _parrafos(lineas):
     )
 
 
-def _cuerpo_html(titulo, parrafos, enlace=None, etiqueta_boton=None, objetivo=''):
+def _cuerpo_html(
+    titulo, parrafos, enlace=None, etiqueta_boton=None, objetivo='',
+    mostrar_ayuda=True,
+):
     partes = _parrafos(parrafos)
     aviso = ''
     if objetivo:
@@ -75,7 +84,7 @@ def _cuerpo_html(titulo, parrafos, enlace=None, etiqueta_boton=None, objetivo=''
   {aviso}
   {partes}
   {accion}
-  {_pie_correo()}
+  {_pie_correo(mostrar_ayuda=mostrar_ayuda)}
 </div>'''.strip()
 
 
@@ -502,7 +511,7 @@ def correo_acuse_contacto(nombre):
         f'{saludo},\n\n'
         'Gracias por contactarnos. Recibimos su mensaje.\n'
         'Nuestro equipo se pondrá en contacto con usted en un plazo de 24 horas.\n\n'
-        f'Si necesita algo urgente, escríbanos a {_reply_soporte()}.\n\n'
+        'Si necesita algo urgente, escribir directo al teléfono 829-844-6360.\n\n'
         f'— {PRODUCTO["nombre"]}\n'
     )
     parrafos = [
@@ -510,12 +519,14 @@ def correo_acuse_contacto(nombre):
         'Gracias por contactarnos. Recibimos su mensaje.',
         'Nuestro equipo se pondrá en contacto con usted en un '
         '<strong>plazo de 24 horas</strong>.',
-        'Si necesita algo urgente, responda a este correo o escríbanos a soporte.',
+        'Si necesita algo urgente, escribir directo al teléfono '
+        '<a href="tel:+18298446360" style="color:#0d6e6e;">829-844-6360</a>.',
     ]
     return asunto, texto, _cuerpo_html(
         'Gracias por contactarnos',
         parrafos,
         objetivo='Confirmación automática. No hace falta responder este mensaje.',
+        mostrar_ayuda=False,
     )
 
 

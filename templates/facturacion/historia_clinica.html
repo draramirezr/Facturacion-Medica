@@ -18,7 +18,7 @@
         scrollbar-width: thin;
         -webkit-overflow-scrolling: touch;
     }
-    .hc-list table { width: auto; min-width: 720px; margin: 0; border-collapse: collapse; }
+    .hc-list table { width: 100%; min-width: 0; margin: 0; border-collapse: collapse; }
     .hc-list th,
     .hc-list td { padding: .7rem 1rem; vertical-align: middle; }
     .hc-list th {
@@ -36,27 +36,67 @@
     }
     .hc-list td { border-bottom: 1px solid #edf1f5; color: var(--ars-shell-text); font-size: .84rem; }
     .hc-list tbody tr:last-child td { border-bottom: 0; }
-    .hc-col-name { width: 240px; max-width: 240px; }
-    .hc-col-phone { width: 140px; }
-    .hc-col-visits { width: 220px; }
-    .hc-col-action { width: 1%; white-space: nowrap; }
+    .hc-col-name { width: 26%; }
+    .hc-col-phone { width: 16%; }
+    .hc-col-visits { width: 22%; }
+    .hc-col-action { width: 36%; }
+    .hc-actions { display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: .45rem; flex-wrap: nowrap; }
+    .hc-actions .btn-hc-nueva {
+        width: 36px !important;
+        min-width: 36px !important;
+        max-width: 36px !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 36px !important;
+        border-radius: 10px !important;
+    }
+    .hc-actions .btn-hc-nueva i { margin: 0 !important; font-size: .85rem; }
     .hc-name { font-weight: 800; color: var(--ars-shell-text); }
     .hc-meta { display: block; margin-top: .15rem; color: var(--ars-shell-muted); font-size: .72rem; }
     .hc-notice { margin: .75rem 1rem .25rem; padding: .65rem .85rem; border-left: 4px solid var(--primary-color); border-radius: 8px; background: {{ tema.primary }}12; color: var(--ars-shell-text); font-size: .85rem; }
     .hc-empty { padding: 2.2rem 1rem; color: var(--ars-shell-muted); text-align: center; }
     @media (max-width: 767px) {
-        .hc-list table { min-width: 640px; }
-        .hc-col-name { width: 200px; max-width: 200px; }
+        .hc-list table,
+        .hc-list tbody,
+        .hc-list tr,
+        .hc-list td { display: block; width: 100%; }
+        .hc-list thead { display: none; }
+        .hc-list tr { padding: .8rem 1rem; border-bottom: 1px solid #edf1f5; }
+        .hc-list td { border: 0; padding: .15rem 0; }
+        .hc-col-name,
+        .hc-col-phone,
+        .hc-col-visits,
+        .hc-col-action { width: 100%; }
+        .hc-col-phone,
+        .hc-col-visits { color: var(--ars-shell-muted); font-size: .78rem; }
+        .hc-actions { justify-content: flex-start; margin-top: .45rem; }
+        .hc-hero .btn { width: 100%; }
     }
 </style>
 
 <div class="container py-4">
-    <div class="hc-hero">
-        <h1 class="mb-1"><i class="fas fa-notes-medical me-2"></i>{{ 'Mis Historias Clínicas' if historias_restringidas else 'Historia Clínica' }}</h1>
-        <p class="text-muted mb-0">{{ 'Consulta las historias clínicas realizadas por ti.' if historias_restringidas else 'Busque un paciente para consultar o agregar información a su expediente clínico.' }}</p>
+    <div class="hc-hero d-flex justify-content-between align-items-start flex-wrap gap-3">
+        <div>
+            <h1 class="mb-1"><i class="fas fa-notes-medical me-2"></i>{% if modo_crear %}Nueva historia clínica{% elif historias_restringidas %}Mis Historias Clínicas{% else %}Historia Clínica{% endif %}</h1>
+            <p class="text-muted mb-0">{% if modo_crear %}Seleccione el paciente para crear su historia clínica.{% elif historias_restringidas %}Consulta las historias clínicas realizadas por ti.{% else %}Busque un paciente para consultar o agregar información a su expediente clínico.{% endif %}</p>
+        </div>
+        {% if puede_crear_historia and not modo_crear %}
+        <a class="btn btn-primary" href="{{ url_for('facturacion_historia_clinica_nueva_inicio') }}">
+            <i class="fas fa-plus me-2"></i>Nueva historia clínica
+        </a>
+        {% elif modo_crear %}
+        <a class="btn btn-outline-primary" href="{{ url_for('facturacion_historia_clinica') }}">
+            <i class="fas fa-arrow-left me-2"></i>Volver
+        </a>
+        {% endif %}
     </div>
 
-    <form class="hc-search" method="GET">
+    <form class="hc-search" method="GET" action="{{ url_for('facturacion_historia_clinica_nueva_inicio' if modo_crear else 'facturacion_historia_clinica') }}">
         <label class="form-label" for="search">Buscar paciente</label>
         <div class="d-flex gap-2 align-items-center">
             <div class="patient-search flex-grow-1" data-patient-directory-search data-endpoint="{{ url_for('api_buscar_pacientes') }}">
@@ -103,10 +143,19 @@
                         {{ paciente['total_consultas'] }}{% if paciente['ultima_consulta'] %} · Última {{ paciente['ultima_consulta'] }}{% endif %}
                         {% endif %}
                     </td>
-                    <td class="hc-col-action text-nowrap">
-                        <a class="btn btn-accion-editar" href="{{ url_for('facturacion_historia_clinica_expediente', paciente_id=paciente['id']) }}">
-                            <i class="fas fa-folder-open"></i> Abrir expediente
-                        </a>
+                    <td class="hc-col-action">
+                        <div class="hc-actions">
+                            {% if puede_crear_historia %}
+                            <a class="btn btn-primary btn-hc-nueva" href="{{ url_for('facturacion_historia_clinica_nueva', paciente_id=paciente['id']) }}" title="Nueva historia" aria-label="Nueva historia">
+                                <i class="fas fa-plus"></i>
+                            </a>
+                            {% endif %}
+                            {% if not modo_crear %}
+                            <a class="btn btn-accion-editar" href="{{ url_for('facturacion_historia_clinica_expediente', paciente_id=paciente['id']) }}" title="Abrir expediente">
+                                <i class="fas fa-folder-open"></i> Abrir expediente
+                            </a>
+                            {% endif %}
+                        </div>
                     </td>
                 </tr>
                 {% endfor %}

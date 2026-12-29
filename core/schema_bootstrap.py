@@ -396,6 +396,10 @@ def _asegurar_columnas_catalogos(cursor, database):
         ('hojas_enfermeria', 'medico_id', 'INT NULL'),
         ('hojas_enfermeria', 'nombre_medico', 'VARCHAR(200) NULL'),
         ('pacientes', 'created_by', 'INT NULL'),
+        ('pacientes', 'activo', 'TINYINT(1) NOT NULL DEFAULT 1'),
+        ('pacientes', 'nota_inactivacion', 'TEXT NULL'),
+        ('pacientes', 'inactivado_en', 'DATETIME NULL'),
+        ('pacientes', 'inactivado_por', 'INT NULL'),
     ):
         _asegurar_columna(cursor, database, tabla, columna, definicion)
 

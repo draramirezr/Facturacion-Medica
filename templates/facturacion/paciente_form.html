@@ -133,8 +133,9 @@
                                class="form-control" 
                                id="fecha_nacimiento" 
                                name="fecha_nacimiento" 
-                               value="{{ (paciente['fecha_nacimiento'] or '') if es_edicion else '' }}"
+                               value="{{ paciente['fecha_nacimiento'].isoformat() if es_edicion and paciente['fecha_nacimiento'] else '' }}"
                                required>
+                        <small class="text-muted d-block mt-2" id="edad-paciente">Edad: —</small>
                     </div>
                 </div>
 
@@ -376,7 +377,23 @@ document.addEventListener('DOMContentLoaded', function() {
         return edad;
     }
 
+    const edadPaciente = document.getElementById('edad-paciente');
+
+    function mostrarEdad() {
+        if (!fechaNacimiento.value) {
+            edadPaciente.textContent = 'Edad: —';
+            return;
+        }
+        const edad = calcularEdad(fechaNacimiento.value);
+        if (!Number.isFinite(edad) || edad < 0) {
+            edadPaciente.textContent = 'Edad: —';
+            return;
+        }
+        edadPaciente.textContent = edad === 1 ? 'Edad: 1 año' : `Edad: ${edad} años`;
+    }
+
     function actualizarPariente() {
+        mostrarEdad();
         const esMenor = fechaNacimiento.value && calcularEdad(fechaNacimiento.value) < 18;
         cedulaPaciente.required = !esMenor;
         cedulaRequired.classList.toggle('d-none', Boolean(esMenor));
@@ -392,6 +409,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     fechaNacimiento.addEventListener('change', actualizarPariente);
+    fechaNacimiento.addEventListener('input', actualizarPariente);
     actualizarPariente();
 });
 </script>

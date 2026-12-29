@@ -158,7 +158,7 @@ FAQ_SEO = (
         'respuesta': (
             'ClinicRD es un software web para consultorios, médicos independientes '
             'y centros de salud en República Dominicana. Une pacientes, agenda, '
-            'historia clínica, recetas, licencias médicas, turnos, ARS y '
+            'historia clínica, recetas, licencias, constancias médicas, turnos, ARS y '
             'facturación electrónica e-CF.'
         ),
     },
@@ -175,7 +175,7 @@ FAQ_SEO = (
         'respuesta': (
             'Hay planes para un profesional independiente, para un consultorio con '
             'varios usuarios y para clínicas o centros médicos con más volumen, '
-            'turnos, pantalla de espera e historia de emergencia.'
+            'turnos, pantalla de espera, historia de emergencia y almacén.'
         ),
     },
     {
@@ -189,7 +189,7 @@ FAQ_SEO = (
         'pregunta': '¿Por qué ClinicRD es la mejor opción para gestionar pacientes?',
         'respuesta': (
             'Porque el paciente vive en un solo expediente: datos, ARS, citas, '
-            'consultas, recetas, licencias y facturas. Recepción, médico y '
+            'consultas, recetas, licencias, constancias y facturas. Recepción, médico y '
             'administración trabajan el mismo registro, sin hojas sueltas ni '
             'programas desconectados.'
         ),
@@ -199,14 +199,14 @@ FAQ_SEO = (
         'respuesta': (
             'Sirve para el médico independiente, el consultorio con varios usuarios '
             'y el centro médico o clínica: turnos, pantalla de espera, varios '
-            'médicos, historia de emergencia y facturación e-CF en el mismo sistema.'
+            'médicos, historia de emergencia, almacén y facturación e-CF en el mismo sistema.'
         ),
     },
     {
         'pregunta': '¿Qué palabras cubre ClinicRD si busco software médico?',
         'respuesta': (
             'Gestión de pacientes, expediente clínico, historia clínica, agenda '
-            'médica, turnos, recetas, licencias, ARS, reclamaciones, e-CF, '
+            'médica, turnos, recetas, licencias, constancias, almacén, ARS, reclamaciones, e-CF, '
             'consultorio, clínica y centro de salud en República Dominicana.'
         ),
         'ocultar_en_pagina': True,
@@ -222,13 +222,13 @@ SEO_PAGINAS = {
         'descripcion': (
             'La plataforma completa para médicos, consultorios y centros de salud '
             'en República Dominicana: gestión de pacientes, historia clínica, agenda, '
-            'turnos, recetas, licencias, ARS y facturación electrónica e-CF.'
+            'turnos, recetas, licencias, constancias, ARS y facturación electrónica e-CF.'
         ),
         'keywords': (
             'software gestión de pacientes, software médico República Dominicana, '
             'software para consultorio, software centro médico, software clínica, '
             'expediente clínico, historia clínica, agenda médica, turnos, e-CF, '
-            'ARS, recetas, licencias médicas, ClinicRD, Santo Domingo, Santiago'
+            'ARS, recetas, licencias médicas, constancias médicas, ClinicRD, Santo Domingo, Santiago'
         ),
         'prioridad': '1.0',
         'frecuencia': 'weekly',
@@ -307,29 +307,29 @@ SEO_PAGINAS = {
     },
     'historia-clinica': {
         'path': '/historia-clinica',
-        'h1': 'Historia clínica digital, recetas y licencias médicas',
+        'h1': 'Historia clínica digital, recetas, licencias y constancias médicas',
         'titulo': (
-            'Historia clínica digital, recetas y licencias | ClinicRD'
+            'Historia clínica digital, recetas, licencias y constancias | ClinicRD'
         ),
         'descripcion': (
-            'Expediente por paciente, consultas por especialidad, recetas y '
-            'licencias médicas trazables, con papelería del consultorio al imprimir.'
+            'Expediente por paciente, consultas por especialidad, recetas, '
+            'licencias y constancias médicas trazables, con papelería del consultorio al imprimir.'
         ),
         'keywords': (
             'historia clínica digital RD, receta médica electrónica, licencia médica, '
-            'expediente clínico, ClinicRD'
+            'constancia médica, expediente clínico, ClinicRD'
         ),
         'prioridad': '0.8',
         'frecuencia': 'monthly',
         'bloques': (
             (
                 'Un expediente, no mil papeles',
-                'En Paciente 360 ves datos, aseguradora, consultas, citas, recetas y '
-                'licencias. La consulta guarda signos vitales y plantillas por especialidad.',
+                'En Paciente 360 ves datos, aseguradora, consultas, citas, recetas, '
+                'licencias y constancias. La consulta guarda signos vitales y plantillas por especialidad.',
             ),
             (
                 'Documentos con rastro',
-                'Recetas y licencias se pueden anular sin borrar el historial. Al '
+                'Recetas, licencias y constancias se pueden anular sin borrar el historial. Al '
                 'imprimir, el consultorio puede usar su logo y membrete.',
             ),
             (
@@ -432,12 +432,12 @@ SEO_PAGINAS = {
         ),
         'descripcion': (
             'Sistema para centros de salud y clínicas: varios médicos, colas, '
-            'pantalla de espera, historia de emergencia, enfermería y facturación '
+            'pantalla de espera, historia de emergencia, enfermería, almacén y facturación '
             'e-CF. ClinicRD es la plataforma del centro, no un Excel por área.'
         ),
         'keywords': (
             'software centro médico, software clínica, sistema hospitalario ligero, '
-            'turnos centro de salud, ClinicRD clínica República Dominicana'
+            'turnos centro de salud, almacén centro médico, ClinicRD clínica República Dominicana'
         ),
         'prioridad': '0.9',
         'frecuencia': 'monthly',
@@ -448,9 +448,10 @@ SEO_PAGINAS = {
                 'pantalla de espera llama el turno sin exponer datos sensibles.',
             ),
             (
-                'Emergencia y enfermería',
-                'Historia de emergencia y hojas de enfermería quedan en el mismo '
-                'entorno que el resto del centro.',
+                'Emergencia, enfermería y almacén',
+                'Historia de emergencia, hojas de enfermería y el almacén de '
+                'medicamentos y materiales quedan en el mismo entorno. El inventario '
+                'es solo del plan Centro médico.',
             ),
             (
                 'Administración del centro',
@@ -585,7 +586,8 @@ def datos_seo(clave='inicio'):
                 'Facturación electrónica e-CF',
                 'Agenda médica y reagendar',
                 'Turnos y sala de espera',
-                'Recetas y licencias médicas',
+                'Recetas, licencias y constancias médicas',
+                'Almacén e inventario del centro médico',
                 'ARS y reclamaciones',
                 'Software para consultorio',
                 'Software para centro médico y clínica',
@@ -674,7 +676,7 @@ def _contexto_centro_plantilla():
 
 
 def inject_theme():
-    from services.plan_features import tenant_plan_centro_medico
+    from services.plan_features import tenant_plan_centro_medico, tenant_plan_con_agenda
 
     tema_actual = (
         (getattr(current_user, 'tema_color', None) or 'cyan')
@@ -749,6 +751,12 @@ def inject_theme():
         ),
         'plan_centro_medico': (
             tenant_plan_centro_medico(current_user.tenant_id)
+            if current_user.is_authenticated
+            and getattr(current_user, 'tenant_id', None)
+            else False
+        ),
+        'plan_agenda': (
+            tenant_plan_con_agenda(current_user.tenant_id)
             if current_user.is_authenticated
             and getattr(current_user, 'tenant_id', None)
             else False

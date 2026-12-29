@@ -11,7 +11,13 @@ from core.database import execute_query, execute_update, database_transaction
 from core.presentation import PRODUCTO, SOPORTE_EMAIL_PREDETERMINADO
 from services.catalogos_ars import sembrar_ars_tenant
 from services.datos_guia import sembrar_datos_guia_tenant
-from services.tipo_cambio import PLAN_USD, monto_plan_dop
+from services.tipo_cambio import (
+    DESCUENTO_ANUAL,
+    PLAN_USD,
+    USUARIO_ADICIONAL_USD,
+    monto_dop,
+    monto_plan_dop,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +27,38 @@ PLAN_LICENCIAS = {
     'profesional': 2,
     'empresarial': 5,
 }
+PLAN_NOMBRES = {
+    'basico': 'Independiente',
+    'profesional': 'Consultorio',
+    'empresarial': 'Centro médico',
+}
+MAX_LICENCIAS_ADICIONALES = 20
+
+
+def licencias_adicionales_cobrables(plan, licencias_totales):
+    """Licencias que se cobran aparte del plan. Independiente no admite extras."""
+    incluidas = PLAN_LICENCIAS.get(plan, 1)
+    try:
+        totales = int(licencias_totales or incluidas)
+    except (TypeError, ValueError):
+        totales = incluidas
+    if plan == 'basico':
+        return 0
+    return max(0, totales - incluidas)
+
+
+def monto_suscripcion_dop(plan, licencias_totales=None, meses=1, tasa=None):
+    """Precio del plan más las licencias adicionales, convertido a pesos."""
+    if plan not in PLAN_USD:
+        return None
+    extras = licencias_adicionales_cobrables(
+        plan,
+        PLAN_LICENCIAS.get(plan, 1) if licencias_totales is None else licencias_totales,
+    )
+    dolares = PLAN_USD[plan] + (USUARIO_ADICIONAL_USD * extras)
+    if int(meses or 1) >= 12:
+        dolares = dolares * DESCUENTO_ANUAL * 12
+    return monto_dop(dolares, tasa)
 
 
 def asegurar_tablas_plataforma():
@@ -514,6 +552,19 @@ def obtener_factura_plataforma(factura_id):
     )
 
 
+def _texto_licencias_factura(factura):
+    plan = factura.get('plan') or 'basico'
+    incluidas = PLAN_LICENCIAS.get(plan, 1)
+    try:
+        totales = int(factura.get('licencias') or incluidas)
+    except (TypeError, ValueError):
+        totales = incluidas
+    extras = licencias_adicionales_cobrables(plan, totales)
+    if extras:
+        return f'{totales} ({incluidas} del plan + {extras} adicional{"es" if extras != 1 else ""})'
+    return f'{totales} ({incluidas} del plan)'
+
+
 def generar_pdf_factura_plataforma(factura):
     """PDF de cobro de suscripción para enviar o descargar."""
     from reportlab.lib import colors
@@ -550,8 +601,8 @@ def generar_pdf_factura_plataforma(factura):
         ['Cliente', factura.get('empresa_nombre') or ''],
         ['Correo', factura.get('empresa_email') or ''],
         ['Teléfono', factura.get('empresa_telefono') or '—'],
-        ['Plan', (factura.get('plan') or '').title()],
-        ['Licencias', str(factura.get('licencias') or 1)],
+        ['Plan', PLAN_NOMBRES.get(factura.get('plan'), factura.get('plan') or '')],
+        ['Licencias', _texto_licencias_factura(factura)],
         ['Periodo', f"{factura.get('periodo_inicio')} · {factura.get('periodo_fin')}"],
         ['Estado', (factura.get('estado') or '').title()],
         ['Notas', factura.get('notas') or '—'],
@@ -713,4 +764,46 @@ def resumen_visitas_pagina(dias=30):
         'registro_hoy': _suma_visitas(filas, pagina='registro', desde=hoy),
         'por_dia': list(por_dia.values()),
         'etiquetas': PAGINAS_PUBLICAS,
+    }
+
+
+def resumen_dashboard_plataforma():
+    """Totales del dueño: empresas, cobros, demos, alertas y visitas."""
+    from services.plan_upgrades import contar_upgrades_pendientes
+
+    empresas = execute_query(
+        '''
+        SELECT COUNT(*) AS total,
+               SUM(estado='activo' AND COALESCE(es_demo, 0)=0) AS activas,
+               SUM(COALESCE(es_demo, 0)=1) AS demos,
+               SUM(estado IN ('suspendido', 'inactivo')) AS detenidas
+        FROM empresas
+        '''
+    ) or {}
+    deudoras = empresas_pendientes_pago()
+    alertas = alertas_licencias(200)
+    hoy = date.today()
+    _facturas, cobros = resumen_facturacion_plataforma({
+        'desde': (hoy - timedelta(days=29)).isoformat(),
+        'hasta': hoy.isoformat(),
+    })
+    visitas = resumen_visitas_pagina(30)
+    return {
+        'empresas_total': int(empresas.get('total') or 0),
+        'empresas_activas': int(empresas.get('activas') or 0),
+        'empresas_demo': int(empresas.get('demos') or 0),
+        'empresas_detenidas': int(empresas.get('detenidas') or 0),
+        'demos_pendientes': contar_solicitudes_pendientes(),
+        'upgrades_pendientes': contar_upgrades_pendientes(),
+        'empresas_deudoras': len(deudoras),
+        'monto_por_cobrar': sum(
+            float(item.get('monto_pendiente') or 0) for item in deudoras
+        ),
+        'cobrado_30': float(cobros.get('pagada') or 0),
+        'facturas_cobradas_30': int(cobros.get('cantidad_pagada') or 0),
+        'alertas_total': len(alertas),
+        'visitas_hoy': visitas['hoy'],
+        'visitas_semana': visitas['semana'],
+        'deudoras': deudoras[:6],
+        'alertas': alertas[:8],
     }

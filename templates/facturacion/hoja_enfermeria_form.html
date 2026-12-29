@@ -35,7 +35,7 @@
                     <div class="col-lg-6"><label class="form-label required">Paciente</label>{{ patient_search(pacientes, request.form.get('paciente_id') or paciente_preseleccionado, true, 'enfermeria_paciente') }}</div>
                     <div class="col-lg-3"><label class="form-label required">Fecha</label><input class="form-control" type="date" id="fecha_servicio" name="fecha_servicio" value="{{ request.form.get('fecha_servicio',fecha_actual) }}" required></div>
                     <div class="col-lg-3"><label class="form-label required">Hora</label><input class="form-control" type="time" id="hora_servicio" name="hora_servicio" value="{{ request.form.get('hora_servicio',hora_actual) }}" required></div>
-                    <div class="col-lg-6"><label class="form-label required" for="medico_id">Médico que atendió</label><select class="form-select" id="medico_id" name="medico_id" required><option value="">Seleccione el médico</option>{% for m in medicos %}<option value="{{ m['id'] }}" {% if medico_seleccionado|string == m['id']|string %}selected{% endif %}>{{ m['nombre'] }}</option>{% endfor %}</select></div>
+                    <div class="col-lg-6"><label class="form-label required" for="medico_id">Médico que atendió</label>{% if enfermeria_restringida and medicos %}<input type="hidden" id="medico_id" name="medico_id" value="{{ medicos[0]['id'] }}"><input class="form-control" value="{{ medicos[0]['nombre'] }}{% if medicos[0].get('especialidad') %} · {{ medicos[0]['especialidad'] }}{% endif %}" readonly>{% else %}<select class="form-select" id="medico_id" name="medico_id" required><option value="">Seleccione el médico</option>{% for m in medicos %}<option value="{{ m['id'] }}" {% if medico_seleccionado|string == m['id']|string %}selected{% endif %}>{{ m['nombre'] }}</option>{% endfor %}</select>{% endif %}</div>
                     <div class="col-lg-6"><label class="form-label">Historia de emergencia relacionada</label><select class="form-select" id="historia_emergencia_id" name="historia_emergencia_id"><option value="">Sin historia relacionada</option>{% for e in emergencias %}<option value="{{ e['id'] }}" data-paciente="{{ e['paciente_id'] }}" {% if request.form.get('historia_emergencia_id')|string == e['id']|string %}selected{% endif %}>{{ e['fecha'] }} · {{ e['motivo_emergencia'] }}</option>{% endfor %}</select></div>
                     <div class="col-lg-2"><label class="form-label">Edad</label><input class="form-control" id="edad" readonly tabindex="-1" aria-readonly="true"></div>
                     <div class="col-lg-2">
@@ -99,38 +99,93 @@
     const emergency = document.getElementById('historia_emergencia_id');
     const rows = document.getElementById('supplyRows');
     const template = document.getElementById('rowTemplate');
-    function patientData() {
-        const birth = patient.dataset.fechaNacimiento;
-        const serviceDate = document.getElementById('fecha_servicio').value;
-        let age = '';
-        if (birth && serviceDate) {
-            const born = new Date(birth + 'T00:00:00'), service = new Date(serviceDate + 'T00:00:00');
-            age = service.getFullYear() - born.getFullYear();
-            if (service < new Date(service.getFullYear(), born.getMonth(), born.getDate())) age--;
-        }
-        document.getElementById('edad').value = age === '' ? '' : age;
-        const sexoEl = document.getElementById('sexo');
-        const sexoPac = (patient.dataset.sexo || '').toUpperCase();
-        sexoEl.value = sexoPac === 'M' || sexoPac === 'F' ? sexoPac : '';
-        document.getElementById('direccion').value = patient.dataset.direccion || '';
+    const search = patient.closest('[data-patient-search]');
+    function textoPaciente(valor) {
+        const texto = String(valor ?? '').trim();
+        return !texto || ['none', 'null', 'undefined', 'nan'].includes(texto.toLowerCase())
+            ? ''
+            : texto;
+    }
+    function edadPaciente(nacimiento, fechaServicio) {
+        const birth = textoPaciente(nacimiento).slice(0, 10);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(birth) || !fechaServicio) return '';
+        const born = new Date(birth + 'T00:00:00');
+        const service = new Date(fechaServicio + 'T00:00:00');
+        if (Number.isNaN(born.getTime()) || Number.isNaN(service.getTime())) return '';
+        let age = service.getFullYear() - born.getFullYear();
+        if (service < new Date(service.getFullYear(), born.getMonth(), born.getDate())) age--;
+        return Number.isFinite(age) && age >= 0 ? String(age) : '';
+    }
+    function aplicarArs(arsId, arsNombre) {
         const arsEl = document.getElementById('ars_id');
-        const arsId = patient.dataset.arsId || '';
-        if (arsId && [...arsEl.options].some((opt) => opt.value === arsId)) {
-            arsEl.value = arsId;
-        } else {
-            const nombre = patient.dataset.arsNombre || '';
-            const match = [...arsEl.options].find(
-                (opt) => opt.value && opt.text.trim() === nombre.trim()
-            );
-            arsEl.value = match ? match.value : '';
+        const id = textoPaciente(arsId);
+        const nombre = textoPaciente(arsNombre);
+        [...arsEl.options].forEach((opt) => {
+            if (opt.dataset.arsPaciente === '1' && opt.value !== id) opt.remove();
+        });
+        if (id && nombre && ![...arsEl.options].some((opt) => opt.value === id)) {
+            const extra = document.createElement('option');
+            extra.value = id;
+            extra.textContent = nombre;
+            extra.dataset.arsPaciente = '1';
+            arsEl.appendChild(extra);
         }
+        if (id && [...arsEl.options].some((opt) => opt.value === id)) {
+            arsEl.value = id;
+            return;
+        }
+        const match = [...arsEl.options].find(
+            (opt) => opt.value && opt.text.trim() === nombre
+        );
+        arsEl.value = match ? match.value : '';
+    }
+    function patientData() {
+        document.getElementById('edad').value = edadPaciente(
+            patient.dataset.fechaNacimiento,
+            document.getElementById('fecha_servicio').value
+        );
+        const sexoEl = document.getElementById('sexo');
+        const sexoPac = textoPaciente(patient.dataset.sexo).toUpperCase();
+        sexoEl.value = sexoPac === 'M' || sexoPac === 'F' ? sexoPac : '';
+        document.getElementById('direccion').value = textoPaciente(patient.dataset.direccion);
+        aplicarArs(patient.dataset.arsId, patient.dataset.arsNombre);
         const responsible = document.getElementById('responsable');
         const phone = document.getElementById('telefono_responsable');
-        if (!responsible.value) responsible.value = patient.dataset.nombrePariente || '';
-        if (!phone.value) phone.value = patient.dataset.telefonoPariente || '';
+        const nombrePariente = textoPaciente(patient.dataset.nombrePariente);
+        const telefonoPariente = textoPaciente(patient.dataset.telefonoPariente).replace(/\D/g, '');
+        if (!textoPaciente(responsible.value) || responsible.value === 'None') {
+            responsible.value = nombrePariente;
+        }
+        if (!textoPaciente(phone.value) || phone.value === 'None') {
+            phone.value = telefonoPariente;
+        }
         [...emergency.options].forEach((item,index) => { if(index){ item.hidden=item.dataset.paciente!==patient.value; item.disabled=item.hidden; }});
         if (emergency.selectedOptions[0]?.disabled) emergency.value='';
         syncRows();
+    }
+    async function completarDesdeExpediente() {
+        const id = patient.value;
+        if (!id || !search?.dataset.endpoint) return;
+        try {
+            const response = await fetch(
+                `${search.dataset.endpoint}?id=${encodeURIComponent(id)}`,
+                {credentials: 'same-origin', headers: {Accept: 'application/json'}}
+            );
+            if (!response.ok) return;
+            const found = (await response.json()).resultados?.[0];
+            if (!found || String(found.id) !== String(id) || patient.value !== id) return;
+            patient.dataset.fechaNacimiento = textoPaciente(found.fecha_nacimiento);
+            patient.dataset.sexo = textoPaciente(found.sexo);
+            patient.dataset.direccion = textoPaciente(found.direccion);
+            patient.dataset.arsId = textoPaciente(found.ars_id);
+            patient.dataset.arsNombre = textoPaciente(found.ars_nombre);
+            patient.dataset.nombrePariente = textoPaciente(found.nombre_pariente);
+            patient.dataset.telefonoPariente = textoPaciente(found.telefono_pariente);
+            patient.dataset.nss = textoPaciente(found.nss);
+            patientData();
+        } catch (error) {
+            return;
+        }
     }
     function syncRows() {
         rows.querySelectorAll('.line-date').forEach(input => { if(!input.value) input.value=document.getElementById('fecha_servicio').value; });
@@ -144,12 +199,16 @@
         syncRows();
     }
     document.getElementById('addRow').addEventListener('click', addRow);
-    patient.addEventListener('change', patientData);
+    patient.addEventListener('change', () => {
+        patientData();
+        completarDesdeExpediente();
+    });
     document.getElementById('fecha_servicio').addEventListener('change', patientData);
     document.getElementById('hora_servicio').addEventListener('change', syncRows);
     document.getElementById('firma_responsable').addEventListener('input', syncRows);
     addRow(); addRow(); addRow();
     patientData();
+    completarDesdeExpediente();
 })();
 </script>
 {% endblock %}

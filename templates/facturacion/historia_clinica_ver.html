@@ -228,7 +228,7 @@
                 <div class="row">
                     <div class="col-md-3 mb-3"><input type="date" class="form-control" name="fecha_evolucion" value="{{ fecha_actual }}" required></div>
                     <div class="col-md-3 mb-3"><input type="time" class="form-control" name="hora_evolucion" value="{{ hora_actual }}" required></div>
-                    <div class="col-md-6 mb-3"><select class="form-select" name="medico_evolucion" required><option value="">Médico...</option>{% for medico in medicos %}<option value="{{ medico['id'] }}">{{ medico['nombre'] }}</option>{% endfor %}</select></div>
+                    <div class="col-md-6 mb-3">{% if historias_restringidas and medicos %}<input type="hidden" name="medico_evolucion" value="{{ medicos[0]['id'] }}"><input class="form-control" value="{{ medicos[0]['nombre'] }}" readonly>{% else %}<select class="form-select" name="medico_evolucion" required><option value="">Médico...</option>{% for medico in medicos %}<option value="{{ medico['id'] }}">{{ medico['nombre'] }}</option>{% endfor %}</select>{% endif %}</div>
                     <div class="col-12 mb-3"><textarea class="form-control" name="nota_evolucion" rows="3" placeholder="Nota de evolución" required></textarea></div>
                     <div class="col-md-6 mb-3"><textarea class="form-control" name="diagnostico_evolucion" rows="2" placeholder="Diagnóstico actualizado"></textarea></div>
                     <div class="col-md-6 mb-3"><textarea class="form-control" name="tratamiento_evolucion" rows="2" placeholder="Tratamiento actualizado"></textarea></div>
@@ -240,12 +240,12 @@
         <div class="hc-block border-0 px-0 mb-0">
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
                 <h2 class="mb-0">Próxima cita y trazabilidad</h2>
-                {% if cita_agenda %}
+                {% if plan_agenda and cita_agenda %}
                 <a class="btn btn-sm btn-outline-primary" href="{{ url_for('facturacion_cita_editar',cita_id=cita_agenda['id']) }}"><i class="fas fa-calendar-check me-2"></i>Ver en agenda</a>
                 {% if can('citas.editar') and cita_agenda['estado'] != 'Completada' %}
                 <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('facturacion_cita_editar',cita_id=cita_agenda['id'],reagendar=1) }}"><i class="fas fa-calendar-day me-2"></i>Reagendar</a>
                 {% endif %}
-                {% else %}
+                {% elif plan_agenda %}
                 <a class="btn btn-sm btn-outline-primary" href="{{ url_for('facturacion_citas_nueva',consulta_id=consulta['id']) }}"><i class="fas fa-calendar-plus me-2"></i>Programar en agenda</a>
                 {% endif %}
             </div>

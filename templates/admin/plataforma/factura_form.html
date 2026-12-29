@@ -3,6 +3,20 @@
 {% block robots %}noindex, nofollow{% endblock %}
 
 {% block content %}
+<style nonce="{{ csp_nonce }}">
+    .ff-desglose { margin-top: 1.25rem; padding: 16px 18px; border-radius: 16px;
+                   background: var(--ars-shell-surface, #fff);
+                   border: 1px solid var(--ars-shell-border, #e8edf3); }
+    .ff-desglose-titulo { margin: 0 0 10px; font-size: 0.95rem; font-weight: 800;
+                          color: var(--ars-shell-text, #172033); }
+    .ff-linea { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0;
+                border-top: 1px solid var(--ars-shell-border, #e8edf3); }
+    .ff-linea:first-of-type { border-top: 0; padding-top: 0; }
+    .ff-linea span { color: var(--ars-shell-muted, #718096); }
+    .ff-linea strong { white-space: nowrap; }
+    .ff-total { font-size: 1.05rem; }
+    .ff-tasa { margin: 10px 0 0; color: var(--ars-shell-muted, #718096); font-size: 0.82rem; }
+</style>
 <div class="container py-5 csp-s-13815f62">
     <h1 class="h3 mb-1">
         <i class="fas fa-file-invoice-dollar me-2"></i>
@@ -17,8 +31,22 @@
         {% endif %}
     </p>
 
-    <form method="post" class="p-4 rounded-4 csp-s-e7b6ea38"
-          action="{{ url_for('plataforma_factura_editar', factura_id=factura.id) if factura else url_for('plataforma_factura_nueva') }}">
+    {% set extras_actuales = valores.licencias_adicionales if valores.licencias_adicionales is not none else 0 %}
+    {% set tope_extras = [max_licencias_adicionales or 20, extras_actuales]|max %}
+    {% set plan_actual = valores.plan or 'basico' %}
+    <form method="post" class="p-4 rounded-4 csp-s-e7b6ea38" id="formFactura"
+          action="{{ url_for('plataforma_factura_editar', factura_id=factura.id) if factura else url_for('plataforma_factura_nueva') }}"
+          data-dop-basico="{{ precios.planes.basico.dop if precios.planes.basico.dop is not none else '' }}"
+          data-dop-profesional="{{ precios.planes.profesional.dop if precios.planes.profesional.dop is not none else '' }}"
+          data-dop-empresarial="{{ precios.planes.empresarial.dop if precios.planes.empresarial.dop is not none else '' }}"
+          data-usuario-dop="{{ precios.usuario_dop_valor if precios.usuario_dop_valor is not none else '' }}"
+          data-lic-basico="{{ plan_licencias.basico }}"
+          data-lic-profesional="{{ plan_licencias.profesional }}"
+          data-lic-empresarial="{{ plan_licencias.empresarial }}"
+          data-nombre-basico="{{ plan_nombres.basico }}"
+          data-nombre-profesional="{{ plan_nombres.profesional }}"
+          data-nombre-empresarial="{{ plan_nombres.empresarial }}"
+          data-recalcular="{{ '0' if factura else '1' }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         {% if not factura %}
         <div class="mb-3">
@@ -29,8 +57,9 @@
                 <option value="{{ empresa.id }}" {{ 'selected' if empresa_id==empresa.id }}
                         data-plan="{{ empresa.plan }}"
                         data-licencias="{{ empresa.licencias_totales }}"
-                        data-precio="{{ precios.planes[empresa.plan].dop if empresa.plan in precios.planes and precios.planes[empresa.plan].dop is not none else '' }}">
-                    {{ empresa.nombre }} · {{ empresa.plan|title }}
+                        data-extras="{{ empresa.licencias_adicionales }}">
+                    {{ empresa.nombre }} · {{ plan_nombres.get(empresa.plan, empresa.plan|title) }}
+                    · {{ empresa.licencias_totales }} lic.
                 </option>
                 {% endfor %}
             </select>
@@ -49,19 +78,55 @@
                 <label class="form-label" for="periodo_fin">Periodo hasta</label>
                 <input class="form-control" id="periodo_fin" name="periodo_fin" type="date" value="{{ valores.periodo_fin }}" required>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-6">
                 <label class="form-label" for="plan">Plan</label>
                 <select class="form-select" id="plan" name="plan">
-                    <option value="basico" {{ 'selected' if valores.plan=='basico' }}>Independiente · {{ precios.planes.basico.mensual_usd }} · {{ precios.planes.basico.mensual_dop }}</option>
-                    <option value="profesional" {{ 'selected' if valores.plan=='profesional' }}>Consultorio · {{ precios.planes.profesional.mensual_usd }} · {{ precios.planes.profesional.mensual_dop }}</option>
-                    <option value="empresarial" {{ 'selected' if valores.plan=='empresarial' }}>Centro médico · {{ precios.planes.empresarial.mensual_usd }} · {{ precios.planes.empresarial.mensual_dop }}</option>
+                    <option value="basico" {{ 'selected' if plan_actual=='basico' }}>
+                        Independiente · {{ precios.planes.basico.mensual_usd }}
+                    </option>
+                    <option value="profesional" {{ 'selected' if plan_actual=='profesional' }}>
+                        Consultorio · {{ precios.planes.profesional.mensual_usd }}
+                    </option>
+                    <option value="empresarial" {{ 'selected' if plan_actual=='empresarial' }}>
+                        Centro médico · {{ precios.planes.empresarial.mensual_usd }}
+                    </option>
                 </select>
             </div>
-            <div class="col-md-4">
-                <label class="form-label" for="licencias">Licencias</label>
-                <input class="form-control" id="licencias" name="licencias" type="number" min="1" value="{{ valores.licencias }}">
+            <div class="col-md-6">
+                <label class="form-label" for="licencias_incluidas">Licencias del plan</label>
+                <input class="form-control" id="licencias_incluidas" type="number"
+                       value="{{ plan_licencias.get(plan_actual, 1) }}" readonly tabindex="-1">
             </div>
-            <div class="col-md-4">
+            <div class="col-md-6">
+                <label class="form-label" for="licencias_adicionales">Licencias adicionales</label>
+                <select class="form-select" id="licencias_adicionales" name="licencias_adicionales"
+                        {{ 'disabled' if plan_actual=='basico' }}>
+                    {% for cantidad in range(0, tope_extras + 1) %}
+                    <option value="{{ cantidad }}" {{ 'selected' if extras_actuales == cantidad else '' }}>
+                        {% if cantidad == 0 %}
+                        Ninguna
+                        {% elif cantidad == 1 %}
+                        1 adicional
+                        {% else %}
+                        {{ cantidad }} adicionales
+                        {% endif %}
+                    </option>
+                    {% endfor %}
+                </select>
+                <input type="hidden" name="licencias_adicionales" id="licencias_adicionales_hidden"
+                       value="{{ 0 if plan_actual=='basico' else extras_actuales }}"
+                       {{ '' if plan_actual=='basico' else 'disabled' }}>
+                <small class="text-muted">
+                    Cada licencia adicional cuesta {{ precios.usuario_usd }} ({{ precios.usuario_dop }}) al mes.
+                    Independiente no admite licencias extra.
+                </small>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="licencias">Licencias totales</label>
+                <input class="form-control" id="licencias" name="licencias" type="number" min="1"
+                       value="{{ valores.licencias }}" readonly tabindex="-1">
+            </div>
+            <div class="col-md-3">
                 <label class="form-label" for="monto">Monto RD$</label>
                 <input class="form-control" id="monto" name="monto" type="number" min="0" step="0.01" value="{{ valores.monto }}">
             </div>
@@ -70,7 +135,30 @@
                 <textarea class="form-control" id="notas" name="notas" rows="2">{{ valores.notas }}</textarea>
             </div>
         </div>
-        <div class="d-flex gap-2 mt-4">
+        <div class="ff-desglose">
+            <p class="ff-desglose-titulo">Cómo se arma el monto</p>
+            <div class="ff-linea">
+                <span id="desglosePlanTexto">Plan</span>
+                <strong id="desglosePlanMonto">RD$ —</strong>
+            </div>
+            <div class="ff-linea">
+                <span id="desgloseExtrasTexto">Licencias adicionales</span>
+                <strong id="desgloseExtrasMonto">RD$ 0.00</strong>
+            </div>
+            <div class="ff-linea ff-total">
+                <span>Total sugerido</span>
+                <strong id="desgloseTotal">RD$ —</strong>
+            </div>
+            <p class="ff-tasa">
+                {% if precios.compra_texto %}
+                Tasa de compra del Banco Central: {{ precios.compra_texto }}.
+                El monto se puede ajustar antes de guardar.
+                {% else %}
+                No hay tasa del Banco Central. Escriba el monto en pesos antes de guardar.
+                {% endif %}
+            </p>
+        </div>
+        <div class="d-flex gap-2 mt-4 align-items-center">
             <button class="btn btn-primary" type="submit">
                 {{ 'Guardar cambios' if factura else 'Guardar factura' }}
             </button>
@@ -78,23 +166,81 @@
         </div>
     </form>
 </div>
-{% if not factura %}
 <script nonce="{{ csp_nonce }}">
 (function () {
+    const form = document.getElementById('formFactura');
     const empresa = document.getElementById('empresa_id');
     const plan = document.getElementById('plan');
+    const incluidas = document.getElementById('licencias_incluidas');
+    const extras = document.getElementById('licencias_adicionales');
+    const extrasHidden = document.getElementById('licencias_adicionales_hidden');
     const licencias = document.getElementById('licencias');
     const monto = document.getElementById('monto');
-    if (!empresa) return;
-    function syncFromEmpresa() {
+    if (!form || !plan || !extras || !monto) return;
+
+    function numero(valor) {
+        const n = parseFloat(valor);
+        return Number.isFinite(n) ? n : null;
+    }
+    function pesos(valor) {
+        if (valor === null) return 'RD$ —';
+        return 'RD$ ' + valor.toLocaleString('es-DO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function licenciasDelPlan(clave) {
+        return parseInt(form.dataset['lic' + clave.charAt(0).toUpperCase() + clave.slice(1)] || '1', 10);
+    }
+    function extrasActuales() {
+        if (plan.value === 'basico') return 0;
+        return parseInt(extras.value || '0', 10) || 0;
+    }
+    function sincronizarExtras() {
+        const independiente = plan.value === 'basico';
+        extras.disabled = independiente;
+        if (independiente) extras.value = '0';
+        if (extrasHidden) {
+            extrasHidden.disabled = !independiente;
+            extrasHidden.value = independiente ? '0' : String(extrasActuales());
+        }
+    }
+    function actualizarDesglose(recalcularMonto) {
+        sincronizarExtras();
+        const clave = plan.value;
+        const extra = extrasActuales();
+        const delPlan = licenciasDelPlan(clave);
+        incluidas.value = delPlan;
+        licencias.value = delPlan + extra;
+        const dopPlan = numero(form.dataset['dop' + clave.charAt(0).toUpperCase() + clave.slice(1)]);
+        const dopUsuario = numero(form.dataset.usuarioDop);
+        const dopExtras = dopUsuario === null ? null : dopUsuario * extra;
+        const total = (dopPlan === null || dopExtras === null) ? null : dopPlan + dopExtras;
+        document.getElementById('desglosePlanTexto').textContent =
+            (form.dataset['nombre' + clave.charAt(0).toUpperCase() + clave.slice(1)] || 'Plan')
+            + ' · ' + delPlan + ' lic.';
+        document.getElementById('desglosePlanMonto').textContent = pesos(dopPlan);
+        document.getElementById('desgloseExtrasTexto').textContent =
+            extra === 0 ? 'Sin licencias adicionales'
+            : extra === 1 ? '1 licencia adicional'
+            : extra + ' licencias adicionales';
+        document.getElementById('desgloseExtrasMonto').textContent = pesos(dopExtras === null ? null : dopExtras);
+        document.getElementById('desgloseTotal').textContent = pesos(total);
+        if (recalcularMonto && total !== null) monto.value = total.toFixed(2);
+    }
+    function desdeEmpresa() {
+        if (!empresa) return;
         const opt = empresa.options[empresa.selectedIndex];
         if (!opt || !opt.value) return;
         if (opt.dataset.plan) plan.value = opt.dataset.plan;
-        if (opt.dataset.licencias) licencias.value = opt.dataset.licencias;
-        if (opt.dataset.precio) monto.value = opt.dataset.precio;
+        extras.value = opt.dataset.extras || '0';
+        actualizarDesglose(true);
     }
-    empresa.addEventListener('change', syncFromEmpresa);
+
+    if (empresa) empresa.addEventListener('change', desdeEmpresa);
+    plan.addEventListener('change', function () {
+        if (plan.value === 'basico') extras.value = '0';
+        actualizarDesglose(true);
+    });
+    extras.addEventListener('change', function () { actualizarDesglose(true); });
+    actualizarDesglose(form.dataset.recalcular === '1' && !monto.value);
 })();
 </script>
-{% endif %}
 {% endblock %}

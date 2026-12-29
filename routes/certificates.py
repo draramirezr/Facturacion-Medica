@@ -58,7 +58,7 @@ def contexto_formulario_constancia(
 ):
     pacientes = execute_query(
         "SELECT id, nombre, cedula, fecha_nacimiento FROM pacientes "
-        "WHERE tenant_id=%s ORDER BY nombre",
+        "WHERE tenant_id=%s AND activo=1 ORDER BY nombre",
         (tenant_id,), fetch='all'
     ) or []
     medicos_sql = (
@@ -143,7 +143,7 @@ def validar_datos_constancia(tenant_id, fuente=None):
         return None, 'La hora de salida no puede ser menor que la hora de entrada'
 
     paciente = execute_query(
-        "SELECT id FROM pacientes WHERE id=%s AND tenant_id=%s",
+        "SELECT id FROM pacientes WHERE id=%s AND tenant_id=%s AND activo=1",
         (paciente_id, tenant_id)
     )
     medico = execute_query(

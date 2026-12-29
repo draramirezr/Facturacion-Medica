@@ -461,14 +461,13 @@ def sincronizar_cita_desde_historia(consulta_id, tenant_id):
     return None
 
 
-@login_required
-@permission_required('historia_clinica.ver')
-def facturacion_historia_clinica():
+def _listar_pacientes_historia_clinica(modo_crear=False):
     from services.centro_contexto import sql_filtro_paciente_por_centro
 
     tenant_id = get_current_tenant_id()
     medico_id_restringido = medico_id_historias_restringido()
     search = request.args.get('search', '').strip()
+    solo_con_historia = None if modo_crear else medico_id_restringido
     query = '''
         SELECT p.id, p.nombre, p.cedula, p.telefono, p.fecha_nacimiento,
                MAX(c.fecha) AS ultima_consulta, COUNT(c.id) AS total_consultas
@@ -477,13 +476,14 @@ def facturacion_historia_clinica():
           ON c.paciente_id = p.id AND c.tenant_id = p.tenant_id
          AND (%s IS NULL OR c.medico_id=%s)
         WHERE p.tenant_id = %s
+          AND p.activo = 1
           AND (%s IS NULL OR c.id IS NOT NULL)
     '''
     params = [
         medico_id_restringido,
         medico_id_restringido,
         tenant_id,
-        medico_id_restringido,
+        solo_con_historia,
     ]
     filtro_centro, params_centro = sql_filtro_paciente_por_centro('p')
     query += filtro_centro
@@ -508,12 +508,13 @@ def facturacion_historia_clinica():
         'p.nombre, p.id',
     )
     sin_historias_propias = []
-    if search and medico_id_restringido and not pacientes:
+    if search and medico_id_restringido and not pacientes and not modo_crear:
         sin_historias_propias = execute_query(
             '''
             SELECT p.id, p.nombre, p.cedula, p.telefono
             FROM pacientes p
             WHERE p.tenant_id=%s
+              AND p.activo=1
               AND (
                   p.nombre LIKE %s OR p.cedula LIKE %s OR p.nss LIKE %s
                   OR REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(
@@ -533,7 +534,24 @@ def facturacion_historia_clinica():
         pagination=pagination,
         historias_restringidas=bool(medico_id_restringido),
         sin_historias_propias=sin_historias_propias,
+        modo_crear=modo_crear,
+        puede_crear_historia=user_has_permission(
+            current_user, 'historia_clinica.crear',
+        ),
     )
+
+
+@login_required
+@permission_required('historia_clinica.ver')
+def facturacion_historia_clinica():
+    return _listar_pacientes_historia_clinica()
+
+
+@login_required
+@permission_required('historia_clinica.crear')
+def facturacion_historia_clinica_nueva_inicio():
+    """Elegir el paciente antes de crear una historia clínica."""
+    return _listar_pacientes_historia_clinica(modo_crear=True)
 
 
 @login_required
@@ -551,6 +569,7 @@ def facturacion_reporte_pacientes_360():
         LEFT JOIN consultas_clinicas c
           ON c.paciente_id=p.id AND c.tenant_id=p.tenant_id
         WHERE p.tenant_id=%s
+          AND p.activo=1
     '''
     params = [tenant_id]
     if search:
@@ -787,6 +806,10 @@ def facturacion_historia_clinica_nueva(paciente_id):
     if not paciente:
         flash('Paciente no encontrado', 'error')
         return redirect(url_for('facturacion_historia_clinica'))
+    from services.pacientes_estado import paciente_esta_activo
+    if not paciente_esta_activo(paciente):
+        flash('Este paciente está inactivo. Reactívelo para registrar una nueva consulta.', 'warning')
+        return redirect(url_for('facturacion_historia_clinica_expediente', paciente_id=paciente_id))
     if paciente_adulto_sin_cedula(paciente):
         flash('Debe actualizar la cédula propia del paciente antes de registrar la consulta', 'warning')
         return redirect(url_for('facturacion_paciente_acciones', paciente_id=paciente_id))
@@ -1099,6 +1122,7 @@ def facturacion_historia_clinica_ver(consulta_id):
         imprimir_lab=imprimir_lab,
         hay_indicaciones=hay_indicaciones,
         hay_laboratorio=hay_laboratorio,
+        historias_restringidas=bool(medico_id_restringido),
         fecha_actual=ahora_clinica().strftime('%Y-%m-%d'),
         hora_actual=ahora_clinica().strftime('%H:%M')
     )
@@ -1421,6 +1445,7 @@ def facturacion_hoja_indicaciones(consulta_id):
 
 def register_clinical_history_routes(app):
     app.add_url_rule('/facturacion/historia-clinica', endpoint='facturacion_historia_clinica', view_func=facturacion_historia_clinica)
+    app.add_url_rule('/facturacion/historia-clinica/nueva', endpoint='facturacion_historia_clinica_nueva_inicio', view_func=facturacion_historia_clinica_nueva_inicio)
     app.add_url_rule('/facturacion/reportes/pacientes-360', endpoint='facturacion_reporte_pacientes_360', view_func=facturacion_reporte_pacientes_360)
     app.add_url_rule('/facturacion/historia-clinica/paciente/<int:paciente_id>', endpoint='facturacion_historia_clinica_expediente', view_func=facturacion_historia_clinica_expediente)
     app.add_url_rule('/api/facturacion/historia-clinica/plantilla-especialidad/<int:medico_id>', endpoint='api_historia_clinica_plantilla_especialidad', view_func=api_historia_clinica_plantilla_especialidad)

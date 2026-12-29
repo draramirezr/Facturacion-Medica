@@ -1,18 +1,25 @@
 (() => {
+    function textoPaciente(valor) {
+        const texto = valor == null ? '' : String(valor).trim();
+        return !texto || ['none', 'null', 'undefined'].includes(texto.toLowerCase())
+            ? ''
+            : texto;
+    }
+
     function setPatient(hidden, patient) {
         hidden.value = patient?.id || '';
         const values = {
-            cedula: patient?.cedula || '',
-            nss: patient?.nss || '',
-            telefono: patient?.telefono || '',
-            email: patient?.email || '',
-            fechaNacimiento: patient?.fecha_nacimiento || '',
-            sexo: patient?.sexo || '',
-            direccion: patient?.direccion || '',
-            arsNombre: patient?.ars_nombre || '',
-            arsId: patient?.ars_id != null ? String(patient.ars_id) : '',
-            nombrePariente: patient?.nombre_pariente || '',
-            telefonoPariente: patient?.telefono_pariente || '',
+            cedula: textoPaciente(patient?.cedula),
+            nss: textoPaciente(patient?.nss),
+            telefono: textoPaciente(patient?.telefono),
+            email: textoPaciente(patient?.email),
+            fechaNacimiento: textoPaciente(patient?.fecha_nacimiento),
+            sexo: textoPaciente(patient?.sexo),
+            direccion: textoPaciente(patient?.direccion),
+            arsNombre: textoPaciente(patient?.ars_nombre),
+            arsId: textoPaciente(patient?.ars_id),
+            nombrePariente: textoPaciente(patient?.nombre_pariente),
+            telefonoPariente: textoPaciente(patient?.telefono_pariente),
         };
         Object.entries(values).forEach(([key, value]) => {
             hidden.dataset[key] = value;

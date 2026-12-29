@@ -86,7 +86,7 @@ def contexto_formulario_licencia(
 ):
     pacientes = execute_query(
         "SELECT id, nombre, cedula, fecha_nacimiento FROM pacientes "
-        "WHERE tenant_id=%s ORDER BY nombre",
+        "WHERE tenant_id=%s AND activo=1 ORDER BY nombre",
         (tenant_id,), fetch='all'
     ) or []
     medicos_sql = (
@@ -166,7 +166,7 @@ def validar_datos_licencia(tenant_id, fuente=None):
 
     paciente = execute_query(
         "SELECT id, cedula, fecha_nacimiento FROM pacientes "
-        "WHERE id=%s AND tenant_id=%s",
+        "WHERE id=%s AND tenant_id=%s AND activo=1",
         (paciente_id, tenant_id)
     )
     medico = execute_query(

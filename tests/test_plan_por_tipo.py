@@ -43,6 +43,46 @@ class PlanPorTipoTests(unittest.TestCase):
             platform._crear_empresa_demo('Dr X', 'd@x.com', '8095550000', 'medico')
         self.assertIn('basico', update.call_args.args[1])
 
+    def test_alta_empresa_carga_licencias_segun_el_plan(self):
+        from pathlib import Path
+        import app as app_module
+
+        plantilla = (
+            Path(app_module.__file__).resolve().parent
+            / 'templates'
+            / 'admin'
+            / 'empresas'
+            / 'form.html'
+        ).read_text(encoding='utf-8')
+        self.assertIn('id="licencias_adicionales"', plantilla)
+        self.assertIn('Licencias adicionales', plantilla)
+        self.assertIn("planSelect.addEventListener('change', aplicarLicenciasDelPlan)", plantilla)
+        self.assertIn('precios.usuario_dop', plantilla)
+        self.assertNotIn('if empresa else 5', plantilla)
+
+    def test_licencias_suman_plan_y_adicionales(self):
+        import app as app_module
+        import routes.admin_companies as companies
+
+        with app_module.app.test_request_context(
+            '/admin/empresas/nueva',
+            method='POST',
+            data={'plan': 'profesional', 'licencias_adicionales': '3'},
+        ):
+            self.assertEqual(
+                companies._licencias_totales_desde_formulario('profesional'),
+                5,
+            )
+        with app_module.app.test_request_context(
+            '/admin/empresas/nueva',
+            method='POST',
+            data={'plan': 'basico', 'licencias_adicionales': '4'},
+        ):
+            self.assertEqual(
+                companies._licencias_totales_desde_formulario('basico'),
+                1,
+            )
+
     def test_mejora_de_plan_de_centro_a_consultorio_se_rechaza(self):
         import services.plan_upgrades as upgrades
 

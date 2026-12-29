@@ -123,7 +123,9 @@ def inject_notifications():
                 'No se pudieron cargar consultas pendientes: %s',
                 error,
             )
-    if not user_has_permission(current_user, 'citas.ver'):
+    from services.plan_features import tenant_plan_con_agenda
+
+    if not user_has_permission(current_user, 'citas.ver') or not tenant_plan_con_agenda():
         return {
             'notificaciones': notificaciones,
             'total_notificaciones': len(notificaciones),

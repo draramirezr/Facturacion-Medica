@@ -134,7 +134,7 @@
                 <i class="fas fa-money-check-alt me-2"></i>
                 {{ 'Editar pago' if es_edicion else 'Nuevo Pago' }}
             </h1>
-            <p class="text-muted">Primero elija la ARS que realizó el pago. Se muestran las 5 facturas más antiguas sin pago.</p>
+            <p class="text-muted">Primero elija la ARS que realizó el pago. Después seleccione la factura sin pago de la lista.</p>
         </div>
 
         <div class="form-card">
@@ -152,17 +152,22 @@
                         </select>
                     </div>
                     <div class="col-lg-7 col-md-6">
-                        <label for="numero" class="form-label">
-                            <i class="fas fa-hashtag me-2 text-primary"></i>Número de factura
+                        <label for="factura_id" class="form-label">
+                            <i class="fas fa-file-invoice me-2 text-primary"></i>Factura sin pago
                         </label>
-                        <input type="text"
-                               name="numero"
-                               id="numero"
-                               class="form-control"
-                               value="{{ numero_factura or '' }}"
-                               placeholder="Si no está entre las 5, digite el número"
-                               maxlength="40"
-                               {% if not ars_id %}disabled{% endif %}>
+                        <select name="factura_id"
+                                id="factura_id"
+                                class="form-select"
+                                data-submit-form-on-change
+                                {% if not ars_id %}disabled{% endif %}>
+                            <option value="">Seleccione una factura sin pago...</option>
+                            {% for factura in facturas_list %}
+                            {% set pendiente = (factura['total'] or 0) - (factura['monto_pagado'] or 0) %}
+                            <option value="{{ factura['id'] }}" {% if factura_id and factura_id|int == factura['id'] %}selected{% endif %}>
+                                {{ factura['numero_factura'] }}{% if factura['ncf'] %} · {{ factura['ncf'] }}{% endif %}{% if factura['fecha_emision'] %} · {{ factura['fecha_emision'].strftime('%d/%m/%Y') if factura['fecha_emision'].strftime is defined else factura['fecha_emision'] }}{% endif %} · pendiente RD$ {{ "{:,.2f}".format(pendiente or 0) }}
+                            </option>
+                            {% endfor %}
+                        </select>
                     </div>
                 </div>
             </form>
@@ -214,35 +219,35 @@
                         <i class="fas fa-file-invoice me-2 text-primary"></i>Facturas a Pagar <span class="required-asterisk">*</span>
                     </label>
                     {% if not ars_id %}
-                    <p class="text-muted mb-0">Seleccione la ARS para ver las 5 facturas más antiguas sin pago.</p>
+                    <p class="text-muted mb-0">Seleccione la ARS para ver las facturas sin pago.</p>
                     {% elif not facturas_list %}
-                    <p class="text-muted mb-0">
-                        No hay facturas pendientes para esta ARS.
-                        {% if numero_factura %}No se encontró el número {{ numero_factura }}.{% endif %}
-                    </p>
+                    <p class="text-muted mb-0">No hay facturas pendientes para esta ARS.</p>
                     {% elif facturas_list %}
                     <p class="text-muted">
-                        Las 5 facturas más antiguas sin pago de esta ARS.
-                        Si no está la que busca, digite el número arriba.
+                        Facturas sin pago de esta ARS. Marque una o varias para registrar el cobro.
                     </p>
                     {% endif %}
                     <div id="facturas-container">
                         {% for factura in facturas_list %}
                         {% set factura_key = factura['id']|string %}
                         {% set monto_aplicado = lineas_pago.get(factura_key) %}
+                        {% set preseleccionada = factura_id and factura_id|int == factura['id'] %}
                         {% set monto_disponible = factura['total'] - factura['monto_pagado'] %}
-                        <div class="factura-item {{ 'selected' if monto_aplicado }}">
+                        <div class="factura-item {{ 'selected' if monto_aplicado or preseleccionada }}">
                             <div class="form-check mb-2">
                                 <input class="form-check-input factura-checkbox"
                                        type="checkbox"
                                        id="factura_{{ factura['id'] }}"
                                        value="{{ factura['id'] }}"
-                                       {% if monto_aplicado %}checked{% endif %}
+                                       {% if monto_aplicado or preseleccionada %}checked{% endif %}
                                        data-csp-change="toggleFactura"
                                        data-csp-args='[{{ factura["id"] }}]'>
                                 <label class="form-check-label fi-pago-form-inline-2" for="factura_{{ factura['id'] }}">
                                     <strong>{{ factura['numero_factura'] }}</strong>
                                     ({{ factura['nombre_ars'] or 'Sin ARS' }})
+                                    {% if factura['fecha_emision'] %}
+                                    · {{ factura['fecha_emision'].strftime('%d/%m/%Y') if factura['fecha_emision'].strftime is defined else factura['fecha_emision'] }}
+                                    {% endif %}
                                 </label>
                             </div>
                             <div class="row">
@@ -263,11 +268,11 @@
                                            step="0.01"
                                            min="0.01"
                                            max="{{ monto_disponible }}"
-                                           value="{{ monto_aplicado if monto_aplicado else '' }}"
+                                           value="{{ monto_aplicado if monto_aplicado else (monto_disponible if preseleccionada else '') }}"
                                            placeholder="0.00"
-                                           {% if not monto_aplicado %}disabled{% endif %}
+                                           {% if not monto_aplicado and not preseleccionada %}disabled{% endif %}
                                            data-csp-change="calcularTotal">
-                                    <input type="hidden" name="facturas_ids[]" id="factura_id_{{ factura['id'] }}" value="{{ factura['id'] if monto_aplicado else '' }}">
+                                    <input type="hidden" name="facturas_ids[]" id="factura_id_{{ factura['id'] }}" value="{{ factura['id'] if monto_aplicado or preseleccionada else '' }}">
                                 </div>
                             </div>
                         </div>
@@ -350,6 +355,14 @@ document.addEventListener('DOMContentLoaded', function() {
         const today = new Date().toISOString().split('T')[0];
         fechaInput.value = today;
     }
+    calcularTotal();
+    document.querySelectorAll('.factura-checkbox:checked').forEach(function(checkbox) {
+        const montoInput = document.getElementById('monto_' + checkbox.value);
+        if (montoInput) {
+            montoInput.disabled = false;
+            montoInput.required = true;
+        }
+    });
     calcularTotal();
 
     // Validar montos al enviar

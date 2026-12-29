@@ -76,6 +76,20 @@ class DashboardTests(unittest.TestCase):
             serie = sd.serie_mensual(1, date(2026, 11, 15), date(2027, 2, 3))
         self.assertEqual([m['mes'] for m in serie], ['2026-11', '2026-12', '2027-01', '2027-02'])
 
+    def test_chip_este_mes_usa_el_mismo_formato(self):
+        from pathlib import Path
+        import app as app_module
+
+        plantilla = (
+            Path(app_module.__file__).resolve().parent
+            / 'templates'
+            / 'facturacion'
+            / 'dashboard.html'
+        ).read_text(encoding='utf-8')
+        self.assertIn("('mes', 'Este mes')", Path(app_module.__file__).resolve().parent.joinpath('routes', 'billing_dashboard.py').read_text(encoding='utf-8'))
+        self.assertIn('.db-chip.active { background: var(--ars-shell-surface, #fff);', plantilla)
+        self.assertNotIn('.db-chip.active { background: var(--primary-color, #0891b2); border-color: var(--primary-color, #0891b2); color: #fff; }', plantilla)
+
     def test_presets_de_periodo(self):
         hoy = date(2026, 1, 15)
         self.assertEqual(rango_preset('mes', hoy), (date(2026, 1, 1), hoy))

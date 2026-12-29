@@ -889,7 +889,7 @@ class PhaseZeroSecurityTests(unittest.TestCase):
             / 'ayuda.html'
         ).read_text(encoding='utf-8')
         self.assertIn('Manual de ClinicRD', ayuda)
-        self.assertIn('Generar factura', ayuda)
+        self.assertIn('Nueva factura ARS', ayuda)
         self.assertIn('e-CF', ayuda)
         self.assertIn('Reclamaciones', ayuda)
         self.assertIn('Reagendar', ayuda)
@@ -1122,8 +1122,8 @@ class PhaseZeroSecurityTests(unittest.TestCase):
 
         self.assertIn('ARS que realizó el pago', formulario)
         self.assertIn('name="ars_id"', formulario)
-        self.assertIn('name="numero"', formulario)
-        self.assertIn('5 facturas más antiguas', formulario)
+        self.assertIn('name="factura_id"', formulario)
+        self.assertIn('Seleccione una factura sin pago', formulario)
         self.assertIn("url_for('facturacion_pagos_nuevo')", formulario)
 
     def test_available_payment_invoices_stay_empty_without_ars(self):
@@ -1135,8 +1135,8 @@ class PhaseZeroSecurityTests(unittest.TestCase):
         query.assert_not_called()
         self.assertEqual(resultado, [])
 
-    def test_available_payment_invoices_limit_oldest_unpaid(self):
-        from routes.billing_payments import FACTURAS_ANTIGUAS_PAGO, _facturas_disponibles_pago
+    def test_available_payment_invoices_list_unpaid_for_selection(self):
+        from routes.billing_payments import FACTURAS_PENDIENTES_PAGO, _facturas_disponibles_pago
 
         with patch.object(
             payments_routes,
@@ -1149,8 +1149,8 @@ class PhaseZeroSecurityTests(unittest.TestCase):
         sql, params = query.call_args.args[:2]
         self.assertIn('f.ars_id = %s', sql)
         self.assertIn('f.fecha_emision ASC', sql)
-        self.assertEqual(params[-1], FACTURAS_ANTIGUAS_PAGO)
-        self.assertEqual(FACTURAS_ANTIGUAS_PAGO, 5)
+        self.assertEqual(params[-1], FACTURAS_PENDIENTES_PAGO)
+        self.assertGreater(FACTURAS_PENDIENTES_PAGO, 5)
 
     def test_calendar_day_opens_new_appointment(self):
         from routes.appointments import fecha_prellenada_agenda
@@ -1167,6 +1167,14 @@ class PhaseZeroSecurityTests(unittest.TestCase):
         self.assertIn('calendar-day-hit', agenda)
         self.assertIn("url_for('facturacion_citas_nueva'", agenda)
         self.assertIn('fecha=dia.isoformat()', agenda)
+        fuente = (
+            Path(app_module.__file__).resolve().parent
+            / 'routes'
+            / 'appointments.py'
+        ).read_text(encoding='utf-8')
+        self.assertIn("vista = request.args.get('vista', 'hoy')", fuente)
+        self.assertIn("vista = 'hoy'", fuente)
+        self.assertIn('.agenda-view-buttons .btn.btn-outline-primary.active', agenda)
 
     def test_appointment_can_be_rescheduled(self):
         from routes.appointments import (
@@ -1232,6 +1240,8 @@ class PhaseZeroSecurityTests(unittest.TestCase):
             'Vencida',
         )
         self.assertIn('name="accion" value="reagendar"', form)
+        self.assertIn('appointment-actions', form)
+        self.assertIn('Descartar', form)
         self.assertIn('id="reagendar"', form)
         self.assertIn('reagendar=1', agenda)
         self.assertIn("url_for('facturacion_citas_qr')", agenda)

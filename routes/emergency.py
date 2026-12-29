@@ -231,7 +231,7 @@ def facturacion_historias_emergencia_nueva():
         FROM pacientes p
         LEFT JOIN ars a
           ON p.ars_id = a.id AND a.tenant_id = p.tenant_id
-        WHERE p.tenant_id = %s
+        WHERE p.tenant_id = %s AND p.activo = 1
         ORDER BY p.nombre
     ''', (tenant_id,), fetch='all') or []
     medicos = execute_query(

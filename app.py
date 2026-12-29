@@ -58,6 +58,14 @@ def configure(flask_app):
     configure_app(flask_app)
     init_extensions(flask_app)
     init_database(flask_app)
+    with flask_app.app_context():
+        try:
+            from services.pacientes_estado import (
+                asegurar_columnas_estado_paciente,
+            )
+            asegurar_columnas_estado_paciente()
+        except Exception:
+            pass
     init_security(flask_app)
     init_error_handlers(flask_app)
     init_presentation(flask_app)

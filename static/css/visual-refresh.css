@@ -242,7 +242,9 @@
 .ars-app-body .ars-content form > .d-flex > .btn-guardar,
 .ars-app-body .ars-content form > .d-flex > .btn-outline-secondary,
 .ars-app-body .ars-content form > .d-flex > button[type="submit"].btn-primary,
-.ars-app-body .ars-content form > .d-flex > button[type="submit"].btn-guardar {
+.ars-app-body .ars-content form > .d-flex > button[type="submit"].btn-guardar,
+.ars-app-body .ars-content .appointment-actions > .btn-outline-secondary,
+.ars-app-body .ars-content .appointment-actions > .btn-primary {
     flex: 0 0 240px !important;
     width: 240px !important;
     min-width: 240px !important;
@@ -258,6 +260,34 @@
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
+}
+
+/* El submit global es más específico; aquí Guardar y Cancelar quedan iguales. */
+.ars-app-body .ars-content form > .d-flex,
+.ars-app-body .ars-content .form-actions,
+.ars-app-body .ars-content .btn-container,
+.ars-app-body .ars-content .button-group {
+    align-items: center !important;
+}
+
+.ars-app-body .ars-content form > .d-flex > button.btn[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-editar):not(.btn-accion-ver):not(.btn-accion-eliminar),
+.ars-app-body .ars-content form .appointment-actions > button.btn[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-editar):not(.btn-accion-ver):not(.btn-accion-eliminar),
+.ars-app-body .ars-content .form-actions > button.btn[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-editar):not(.btn-accion-ver):not(.btn-accion-eliminar),
+.ars-app-body .ars-content .btn-container > button.btn[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-editar):not(.btn-accion-ver):not(.btn-accion-eliminar),
+.ars-app-body .ars-content .button-group > button.btn[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-editar):not(.btn-accion-ver):not(.btn-accion-eliminar) {
+    flex: 0 0 240px !important;
+    width: 240px !important;
+    min-width: 240px !important;
+    max-width: 240px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0.55rem 1rem !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
 }
 
 .ars-app-body .ars-content .btn-outline-primary:hover,

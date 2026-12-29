@@ -1,5 +1,6 @@
 """Rutas del dueño de ClinicRD: demos, facturas y alertas."""
 
+from calendar import monthrange
 from datetime import date, timedelta
 from functools import wraps
 
@@ -14,7 +15,7 @@ from routes.support import (
     validate_digits,
     validate_email,
 )
-from services.tipo_cambio import PLAN_USD, catalogo_precios, monto_plan_dop
+from services.tipo_cambio import PLAN_USD, catalogo_precios
 from services.plan_upgrades import (
     UPGRADE_GRACIA_DIAS,
     contar_upgrades_pendientes,
@@ -22,7 +23,11 @@ from services.plan_upgrades import (
 )
 from services.platform import (
     DEMO_DIAS,
+    MAX_LICENCIAS_ADICIONALES,
     PLAN_LICENCIAS,
+    PLAN_NOMBRES,
+    licencias_adicionales_cobrables,
+    monto_suscripcion_dop,
     activar_demo_solicitud,
     actualizar_factura_plataforma,
     alertas_licencias,
@@ -39,6 +44,7 @@ from services.platform import (
     listar_empresas_activas,
     listar_solicitudes_demo,
     registrar_solicitud_demo,
+    resumen_dashboard_plataforma,
     resumen_facturacion_plataforma,
     resumen_visitas_pagina,
 )
@@ -55,6 +61,74 @@ def _solo_dueno(func):
         return func(*args, **kwargs)
 
     return wrapper
+
+
+def _periodo_mes_facturacion(hoy=None):
+    """Mes calendario completo: del día 1 al último día."""
+    hoy = hoy or date.today()
+    inicio = hoy.replace(day=1)
+    fin = hoy.replace(day=monthrange(hoy.year, hoy.month)[1])
+    return inicio, fin
+
+
+def _empresas_para_factura(empresas):
+    preparadas = []
+    for empresa in empresas:
+        plan = empresa.get('plan') or 'basico'
+        licencias = int(empresa.get('licencias_totales') or PLAN_LICENCIAS.get(plan, 1))
+        item = dict(empresa)
+        item['plan'] = plan
+        item['licencias_totales'] = licencias
+        item['licencias_adicionales'] = licencias_adicionales_cobrables(plan, licencias)
+        preparadas.append(item)
+    return preparadas
+
+
+def _valores_factura_nueva(empresa, precios, hoy=None):
+    hoy = hoy or date.today()
+    inicio, fin = _periodo_mes_facturacion(hoy)
+    plan = (empresa or {}).get('plan') or 'basico'
+    licencias = int(
+        (empresa or {}).get('licencias_totales') or PLAN_LICENCIAS.get(plan, 1)
+    )
+    extras = licencias_adicionales_cobrables(plan, licencias)
+    monto = monto_suscripcion_dop(plan, licencias)
+    if monto is None:
+        monto = (precios.get('planes') or {}).get(plan, {}).get('dop')
+    return {
+        'fecha': hoy.isoformat(),
+        'periodo_inicio': inicio.isoformat(),
+        'periodo_fin': fin.isoformat(),
+        'plan': plan,
+        'licencias': PLAN_LICENCIAS.get(plan, 1) + extras,
+        'licencias_adicionales': extras,
+        'monto': '' if monto is None else format(monto, 'f'),
+        'notas': '',
+    }
+
+
+def _licencias_desde_formulario_factura(plan):
+    incluidas = PLAN_LICENCIAS.get(plan, 1)
+    extras = 0
+    if plan != 'basico':
+        crudo = request.form.get('licencias_adicionales')
+        if crudo is None or str(crudo).strip() == '':
+            if request.form.get('licencias'):
+                extras = max(0, int(request.form.get('licencias')) - incluidas)
+        else:
+            extras = int(crudo)
+        extras = max(0, min(extras, MAX_LICENCIAS_ADICIONALES))
+    return incluidas + extras, extras
+
+
+def _monto_desde_formulario_factura(plan, licencias):
+    monto_escrito = (request.form.get('monto') or '').strip()
+    if monto_escrito:
+        return float(monto_escrito)
+    monto = monto_suscripcion_dop(plan, licencias)
+    if monto is None:
+        raise ValueError('No hay tasa para calcular el monto')
+    return float(monto)
 
 
 @rate_limit(max_requests=5, window=300)
@@ -96,6 +170,14 @@ def solicitar_demo():
         'success',
     )
     return redirect(url_for('index', _anchor='contacto'))
+
+
+@_solo_dueno
+def plataforma_dashboard():
+    return render_template(
+        'admin/plataforma/dashboard.html',
+        resumen=resumen_dashboard_plataforma(),
+    )
 
 
 @_solo_dueno
@@ -236,28 +318,24 @@ def plataforma_facturas():
 
 @_solo_dueno
 def plataforma_factura_nueva():
-    empresas = listar_empresas_activas()
+    empresas = _empresas_para_factura(listar_empresas_activas())
+    precios = catalogo_precios()
     if request.method == 'GET':
         empresa_id = request.args.get('empresa_id', type=int)
         empresa = next((item for item in empresas if item['id'] == empresa_id), None)
-        plan = (empresa or {}).get('plan') or 'basico'
-        hoy = date.today()
-        precios = catalogo_precios()
-        monto = (precios['planes'].get(plan) or {}).get('dop')
+        valores = _valores_factura_nueva(empresa, precios)
         return render_template(
             'admin/plataforma/factura_form.html',
             empresas=empresas,
             empresa_id=empresa_id,
-            valores={
-                'fecha': hoy.isoformat(),
-                'periodo_inicio': hoy.replace(day=1).isoformat(),
-                'periodo_fin': hoy.isoformat(),
-                'plan': plan,
-                'licencias': PLAN_LICENCIAS.get(plan, 1),
-                'monto': '' if monto is None else format(monto, 'f'),
-                'notas': '',
-            },
+            valores=valores,
             precios=precios,
+            plan_licencias=PLAN_LICENCIAS,
+            plan_nombres=PLAN_NOMBRES,
+            max_licencias_adicionales=max(
+                MAX_LICENCIAS_ADICIONALES,
+                valores['licencias_adicionales'],
+            ),
         )
     empresa_id = request.form.get('empresa_id', type=int)
     plan = request.form.get('plan', 'basico').strip()
@@ -265,20 +343,20 @@ def plataforma_factura_nueva():
         flash('Selecciona una empresa y un plan válidos.', 'error')
         return redirect(url_for('plataforma_factura_nueva'))
     try:
-        monto_escrito = (request.form.get('monto') or '').strip()
-        monto = float(monto_escrito) if monto_escrito else float(monto_plan_dop(plan))
-        licencias = int(request.form.get('licencias') or PLAN_LICENCIAS[plan])
+        licencias, _extras = _licencias_desde_formulario_factura(plan)
+        monto = _monto_desde_formulario_factura(plan, licencias)
     except (TypeError, ValueError):
         flash('Monto o licencias inválidos.', 'error')
         return redirect(url_for('plataforma_factura_nueva'))
+    inicio, fin = _periodo_mes_facturacion()
     crear_factura_plataforma(
         {
             'empresa_id': empresa_id,
             'fecha': request.form.get('fecha') or date.today().isoformat(),
-            'periodo_inicio': request.form.get('periodo_inicio') or date.today().isoformat(),
-            'periodo_fin': request.form.get('periodo_fin') or date.today().isoformat(),
+            'periodo_inicio': request.form.get('periodo_inicio') or inicio.isoformat(),
+            'periodo_fin': request.form.get('periodo_fin') or fin.isoformat(),
             'plan': plan,
-            'licencias': max(licencias, 1),
+            'licencias': licencias,
             'monto': monto,
             'notas': sanitize_input(request.form.get('notas', ''), 500),
         },
@@ -299,6 +377,9 @@ def plataforma_factura_editar(factura_id):
         return redirect(url_for('plataforma_facturas'))
     precios = catalogo_precios()
     if request.method == 'GET':
+        plan = factura.get('plan') or 'basico'
+        licencias = int(factura.get('licencias') or PLAN_LICENCIAS.get(plan, 1))
+        extras = licencias_adicionales_cobrables(plan, licencias)
         return render_template(
             'admin/plataforma/factura_form.html',
             empresas=[],
@@ -308,21 +389,24 @@ def plataforma_factura_editar(factura_id):
                 'fecha': str(factura.get('fecha') or '')[:10],
                 'periodo_inicio': str(factura.get('periodo_inicio') or '')[:10],
                 'periodo_fin': str(factura.get('periodo_fin') or '')[:10],
-                'plan': factura.get('plan') or 'basico',
-                'licencias': factura.get('licencias') or 1,
+                'plan': plan,
+                'licencias': licencias,
+                'licencias_adicionales': extras,
                 'monto': format(float(factura.get('monto') or 0), 'f'),
                 'notas': factura.get('notas') or '',
             },
             precios=precios,
+            plan_licencias=PLAN_LICENCIAS,
+            plan_nombres=PLAN_NOMBRES,
+            max_licencias_adicionales=max(MAX_LICENCIAS_ADICIONALES, extras),
         )
     plan = request.form.get('plan', 'basico').strip()
     if plan not in PLAN_USD:
         flash('Plan inválido.', 'error')
         return redirect(url_for('plataforma_factura_editar', factura_id=factura_id))
     try:
-        monto_escrito = (request.form.get('monto') or '').strip()
-        monto = float(monto_escrito) if monto_escrito else float(monto_plan_dop(plan))
-        licencias = int(request.form.get('licencias') or PLAN_LICENCIAS[plan])
+        licencias, _extras = _licencias_desde_formulario_factura(plan)
+        monto = _monto_desde_formulario_factura(plan, licencias)
     except (TypeError, ValueError):
         flash('Monto o licencias inválidos.', 'error')
         return redirect(url_for('plataforma_factura_editar', factura_id=factura_id))
@@ -333,7 +417,7 @@ def plataforma_factura_editar(factura_id):
             'periodo_inicio': request.form.get('periodo_inicio') or date.today().isoformat(),
             'periodo_fin': request.form.get('periodo_fin') or date.today().isoformat(),
             'plan': plan,
-            'licencias': max(licencias, 1),
+            'licencias': licencias,
             'monto': monto,
             'notas': sanitize_input(request.form.get('notas', ''), 500),
         },
@@ -432,6 +516,11 @@ def register_platform_routes(app):
     app.add_url_rule(
         '/solicitar-demo', 'solicitar_demo', solicitar_demo,
         methods=['GET', 'POST'],
+    )
+    app.add_url_rule(
+        '/admin/plataforma/dashboard',
+        'plataforma_dashboard',
+        plataforma_dashboard,
     )
     app.add_url_rule(
         '/admin/plataforma/alertas', 'plataforma_alertas', plataforma_alertas,

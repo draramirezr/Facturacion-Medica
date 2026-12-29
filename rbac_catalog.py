@@ -13,7 +13,7 @@ PERMISOS_POR_GRUPO = {
         ("pacientes.ver", "Ver pacientes", "Consultar pacientes y sus datos generales."),
         ("pacientes.crear", "Crear pacientes", "Registrar pacientes nuevos."),
         ("pacientes.editar", "Editar pacientes", "Actualizar datos de pacientes."),
-        ("pacientes.eliminar", "Eliminar pacientes", "Eliminar registros de pacientes."),
+        ("pacientes.eliminar", "Inactivar pacientes", "Inactivar pacientes conservando su historial."),
     ),
     "turnos": (
         ("turnos.ver", "Ver turnos", "Consultar turnos y colas de atención."),

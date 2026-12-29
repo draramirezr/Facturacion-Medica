@@ -257,12 +257,14 @@
             <span>Pacientes atendidos</span>
             <small>Pacientes únicos del período</small>
         </article>
+        {% if plan_agenda %}
         <article class="doctor-stat">
             <i class="fas fa-calendar-check"></i>
             <strong>{{ citas.total or 0 }}</strong>
             <span>Citas registradas</span>
             <small>{{ citas.proximas or 0 }} próximas</small>
         </article>
+        {% endif %}
         <article class="doctor-stat">
             <i class="fas fa-prescription"></i>
             <strong>{{ recetas.total or 0 }}</strong>

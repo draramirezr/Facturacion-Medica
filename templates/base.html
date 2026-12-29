@@ -678,11 +678,11 @@
         }
         
         /* Links y enlaces */
-        a:not(.btn):not(.dropdown-item):not(.nav-link):not(.historico-tab):not(.ars-nav-link):not(.ars-sidebar-brand) {
+        a:not(.btn):not(.dropdown-item):not(.nav-link):not(.historico-tab):not(.ars-nav-link):not(.ars-sidebar-brand):not(.th-sort) {
             color: var(--primary-color) !important;
         }
         
-        a:not(.btn):not(.dropdown-item):not(.nav-link):not(.historico-tab):not(.ars-nav-link):not(.ars-sidebar-brand):hover {
+        a:not(.btn):not(.dropdown-item):not(.nav-link):not(.historico-tab):not(.ars-nav-link):not(.ars-sidebar-brand):not(.th-sort):hover {
             color: var(--primary-dark) !important;
         }
         
@@ -1059,7 +1059,7 @@
     {% set es_dueno_software = es_dueno_software if es_dueno_software is defined else (current_user.perfil == 'Administrador' and current_user.tenant_id is none) %}
     <div class="ars-app-shell">
         <aside class="ars-sidebar" id="arsSidebar" aria-label="Navegación principal">
-            <a class="ars-sidebar-brand" href="{{ url_for('admin_empresas' if es_dueno_software else 'facturacion_menu') }}" aria-label="Ir al inicio de ClinicRD">
+            <a class="ars-sidebar-brand" href="{{ url_for('plataforma_dashboard' if es_dueno_software else 'facturacion_menu') }}" aria-label="Ir al inicio de ClinicRD">
                 <span class="ars-brand-crop">
                     <img class="brand-logo brand-logo-light" src="{{ url_for('static', filename='img/logo.png') }}?v=clinicrd5" alt="ClinicRD Gestión Médica">
                     <img class="brand-logo brand-logo-dark" src="{{ url_for('static', filename='img/logo-on-dark.png') }}?v=clinicrd5" alt="ClinicRD Gestión Médica">
@@ -1074,6 +1074,11 @@
                     <i class="fas fa-chevron-down"></i>
                 </button>
                 <div class="ars-nav-group" id="nav-plataforma">
+                    <a class="ars-nav-link {{ 'active' if endpoint == 'plataforma_dashboard' else '' }}"
+                       href="{{ url_for('plataforma_dashboard') }}">
+                        <i class="fas fa-gauge-high"></i>
+                        <span>Dashboard</span>
+                    </a>
                     <a class="ars-nav-link {{ 'active' if endpoint == 'admin_empresas' else '' }}"
                        href="{{ url_for('admin_empresas') }}">
                         <i class="fas fa-building"></i>
@@ -1155,7 +1160,7 @@
                         <span>{{ 'Gestión de turnos' if can('turnos.administrar') or can('turnos.crear') else 'Mi cola' }}</span>
                     </a>
                     {% endif %}
-                    {% if can('citas.ver') %}
+                    {% if plan_agenda and can('citas.ver') %}
                     <a class="ars-nav-link {{ 'active' if endpoint.startswith('facturacion_cita') else '' }}"
                        href="{{ url_for('facturacion_citas') }}">
                         <i class="fas fa-calendar-days"></i>
@@ -1165,7 +1170,7 @@
                 </div>
                 {% endif %}
 
-                {% if can('catalogos.crear') or can('catalogos.editar') or can('almacen.ver') %}
+                {% if can('catalogos.crear') or can('catalogos.editar') or (plan_centro_medico and can('almacen.ver')) %}
                 <button class="ars-nav-section ars-nav-group-toggle" type="button"
                         data-nav-target="nav-administracion" aria-expanded="false" aria-controls="nav-administracion">
                     <span>Administración</span>
@@ -1217,7 +1222,7 @@
                         <span>NCF</span>
                     </a>
                     {% endif %}
-                    {% if can('almacen.ver') %}
+                    {% if plan_centro_medico and can('almacen.ver') %}
                     <a class="ars-nav-link {{ 'active' if endpoint.startswith('facturacion_almacen') else '' }}"
                        href="{{ url_for('facturacion_almacen') }}">
                         <i class="fas fa-boxes-stacked"></i>
@@ -1304,6 +1309,13 @@
                     <i class="fas fa-chevron-down"></i>
                 </button>
                 <div class="ars-nav-group collapsed" id="nav-facturacion">
+                    {% if can('facturacion.crear') %}
+                    <a class="ars-nav-link {{ 'active' if endpoint == 'factura_paciente_nueva' else '' }}"
+                       href="{{ url_for('factura_paciente_nueva') }}">
+                        <i class="fas fa-cash-register"></i>
+                        <span>Nueva factura paciente</span>
+                    </a>
+                    {% endif %}
                     <div class="ars-nav-subgroup"><i class="fas fa-shield-heart"></i>ARS</div>
                     <a class="ars-nav-link {{ 'active' if endpoint.startswith('facturacion_pacientes_pendientes') else '' }}"
                        href="{{ url_for('facturacion_pacientes_pendientes') }}">
@@ -1314,7 +1326,7 @@
                     <a class="ars-nav-link {{ 'active' if endpoint in ['facturacion_generar', 'facturacion_generar_step2', 'facturacion_vista_previa', 'facturacion_generar_final'] else '' }}"
                        href="{{ url_for('facturacion_generar') }}">
                         <i class="fas fa-file-invoice-dollar"></i>
-                        <span>Generar factura ARS</span>
+                        <span>Nueva factura ARS</span>
                     </a>
                     {% endif %}
                     {% if can('facturacion.ver') %}
@@ -1336,24 +1348,12 @@
                         <span>Notas de crédito ARS</span>
                     </a>
                     {% endif %}
-                    <div class="ars-nav-subgroup"><i class="fas fa-user"></i>Paciente</div>
-                    {% if can('facturacion.crear') %}
-                    <a class="ars-nav-link {{ 'active' if endpoint == 'factura_paciente_nueva' else '' }}"
-                       href="{{ url_for('factura_paciente_nueva') }}">
-                        <i class="fas fa-cash-register"></i>
-                        <span>Nueva factura paciente</span>
-                    </a>
-                    {% endif %}
-                    <a class="ars-nav-link {{ 'active' if endpoint in ['facturas_pacientes', 'factura_paciente_ver'] else '' }}"
-                       href="{{ url_for('facturas_pacientes') }}">
-                        <i class="fas fa-receipt"></i>
-                        <span>Facturas de pacientes</span>
-                    </a>
                 </div>
                 {% endif %}
 
                 {% set ver_reportes_facturacion = can('reportes.ver') and not es_medico_operativo %}
-                {% if ver_reportes_facturacion or can('almacen.ver') %}
+                {% set ver_facturas_pacientes = can('facturacion.ver') and not es_medico_operativo %}
+                {% if ver_reportes_facturacion or ver_facturas_pacientes or (plan_centro_medico and can('almacen.ver')) %}
                 <button class="ars-nav-section ars-nav-group-toggle" type="button"
                         data-nav-target="nav-reportes" aria-expanded="false" aria-controls="nav-reportes">
                     <span>Reportes</span>
@@ -1372,7 +1372,14 @@
                         <span>{{ 'Producción por médico' if es_centro_salud else 'Producción por centro' }}</span>
                     </a>
                     {% endif %}
-                    {% if can('almacen.ver') %}
+                    {% if ver_facturas_pacientes %}
+                    <a class="ars-nav-link {{ 'active' if endpoint in ['facturas_pacientes', 'factura_paciente_ver'] else '' }}"
+                       href="{{ url_for('facturas_pacientes') }}">
+                        <i class="fas fa-receipt"></i>
+                        <span>Facturas de pacientes</span>
+                    </a>
+                    {% endif %}
+                    {% if plan_centro_medico and can('almacen.ver') %}
                     <a class="ars-nav-link {{ 'active' if endpoint == 'facturacion_reporte_almacen' else '' }}"
                        href="{{ url_for('facturacion_reporte_almacen') }}">
                         <i class="fas fa-warehouse"></i>
@@ -1636,7 +1643,7 @@
     </main>
 
     {% if current_user.is_authenticated %}
-    <link href="{{ url_for('static', filename='css/visual-refresh.css') }}?v=2.8" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/visual-refresh.css') }}?v=3.0" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/dark-mode.css') }}?v=1.8" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/typography.css') }}?v=3.1" rel="stylesheet">
     {% endif %}
@@ -1815,7 +1822,7 @@
     {% if current_user.is_authenticated %}
     <script src="{{ url_for('static', filename='js/app-shell.js') }}?v=1.6" defer></script>
     <script src="{{ url_for('static', filename='js/auto-filtros.js') }}?v=2" defer></script>
-    <script src="{{ url_for('static', filename='js/patient-search.js') }}?v=4" defer></script>
+    <script src="{{ url_for('static', filename='js/patient-search.js') }}?v=5" defer></script>
     {% if plan_centro_medico and current_user.mostrar_chat and not es_dueno_software %}
     <script src="{{ url_for('static', filename='js/chat.js') }}?v=2" defer></script>
     {% endif %}

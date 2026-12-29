@@ -39,6 +39,7 @@ from routes.appointments import (
     puede_gestionar_qr_citas,
 )
 from routes.support import sanitize_input, validate_int
+from services.plan_features import requiere_plan_agenda, tenant_plan_con_agenda
 
 
 def _fernet_enlace():
@@ -259,6 +260,7 @@ def _resolver_paciente(tenant_id, nombre, cedula, telefono, email):
 
 @login_required
 @permission_required('citas.crear')
+@requiere_plan_agenda
 @transactional_methods('POST')
 def facturacion_citas_qr():
     if not puede_gestionar_qr_citas():
@@ -392,6 +394,7 @@ def facturacion_citas_qr():
 
 @login_required
 @permission_required('citas.crear')
+@requiere_plan_agenda
 def facturacion_citas_qr_imagen(enlace_id):
     if not puede_gestionar_qr_citas():
         flash('El perfil médico no genera códigos QR. Pida el cartel en recepción.', 'error')
@@ -424,7 +427,7 @@ def facturacion_citas_qr_imagen(enlace_id):
 @transactional_methods('POST')
 def cita_agendar_publica(token):
     enlace = obtener_enlace_por_token(token)
-    if not enlace:
+    if not enlace or not tenant_plan_con_agenda(enlace.get('tenant_id')):
         return render_template(
             'agendar_cita.html', invalido=True, enlace=None, medicos=[],
         )
@@ -537,7 +540,7 @@ def cita_agendar_publica(token):
 @rate_limit(max_requests=40, window=300, methods=('GET',))
 def cita_agendar_horarios(token):
     enlace = obtener_enlace_por_token(token)
-    if not enlace:
+    if not enlace or not tenant_plan_con_agenda(enlace.get('tenant_id')):
         return jsonify({'huecos': [], 'error': 'Enlace inválido'}), 404
     medico_id = _medico_permitido(enlace, request.args.get('medico_id'))
     try:
@@ -552,7 +555,7 @@ def cita_agendar_horarios(token):
 @rate_limit(max_requests=20, window=300, methods=('GET',))
 def cita_agendar_paciente(token):
     enlace = obtener_enlace_por_token(token)
-    if not enlace:
+    if not enlace or not tenant_plan_con_agenda(enlace.get('tenant_id')):
         return jsonify({'encontrado': False}), 404
     fila = _buscar_paciente_conocido(
         enlace['tenant_id'],

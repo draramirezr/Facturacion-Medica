@@ -14,7 +14,7 @@ from routes.emergency import medico_id_emergencias_restringido
 from routes.licenses import medico_id_licencias_restringido
 from routes.prescriptions import medico_id_recetas_restringido
 from routes.support import execute_paginated_query, sanitize_input, validate_int
-from services.plan_features import tenant_plan_centro_medico
+from services.plan_features import tenant_plan_centro_medico, tenant_plan_con_agenda
 
 SECCIONES_HISTORICO = (
     {
@@ -80,6 +80,8 @@ def _secciones_visibles():
         if not user_has_permission(current_user, seccion['permiso']):
             continue
         if seccion['id'] == 'emergencias' and not tenant_plan_centro_medico():
+            continue
+        if seccion['id'] == 'citas' and not tenant_plan_con_agenda():
             continue
         secciones.append(seccion)
     return secciones

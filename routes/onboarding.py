@@ -17,7 +17,10 @@ from routes.support import (
     validate_email,
 )
 from services.onboarding import perfil_inicial_pendiente
-from services.subscriptions import check_medico_catalog_limit
+from services.subscriptions import (
+    check_medico_catalog_limit,
+    sincronizar_licencias_usadas,
+)
 
 _ENDPOINTS_LIBRES = frozenset({
     'completar_perfil_inicial',
@@ -110,30 +113,57 @@ def _guardar_medico(tenant_id):
         error_medico_identificadores,
         error_rnc_en_otra_empresa,
     )
+    existente = execute_query(
+        '''
+        SELECT id FROM medicos
+        WHERE tenant_id=%s AND activo=1
+        ORDER BY CASE WHEN nombre LIKE '(Ejemplo)%%' THEN 1 ELSE 0 END, id
+        LIMIT 1
+        ''',
+        (tenant_id,),
+    )
+    medico_id = (existente or {}).get('id')
     repetido = (
-        error_medico_identificadores(tenant_id, cedula, exequatur)
+        error_medico_identificadores(
+            tenant_id, cedula, exequatur, medico_id=medico_id,
+        )
         or error_rnc_en_otra_empresa(cedula, tenant_id)
     )
     if repetido:
         flash(repetido, 'error')
         return redirect(url_for('completar_perfil_inicial'))
-    ok_medico, _, _, msg_medico = check_medico_catalog_limit(tenant_id)
-    if not ok_medico:
-        flash(msg_medico, 'error')
-        return redirect(url_for('completar_perfil_inicial'))
-    medico_id = execute_update(
-        '''
-        INSERT INTO medicos (
-            tenant_id, nombre, exequatur, especialidad, telefono, email,
-            cedula, activo, factura
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, 1, 1)
-        ''',
-        (tenant_id, nombre, exequatur, especialidad, telefono, email, cedula),
-    )
+    if medico_id:
+        execute_update(
+            '''
+            UPDATE medicos
+            SET nombre=%s, exequatur=%s, especialidad=%s, telefono=%s,
+                email=%s, cedula=%s, activo=1, factura=1
+            WHERE id=%s AND tenant_id=%s
+            ''',
+            (
+                nombre, exequatur, especialidad, telefono, email, cedula,
+                medico_id, tenant_id,
+            ),
+        )
+    else:
+        ok_medico, _, _, msg_medico = check_medico_catalog_limit(tenant_id)
+        if not ok_medico:
+            flash(msg_medico, 'error')
+            return redirect(url_for('completar_perfil_inicial'))
+        medico_id = execute_update(
+            '''
+            INSERT INTO medicos (
+                tenant_id, nombre, exequatur, especialidad, telefono, email,
+                cedula, activo, factura
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, 1, 1)
+            ''',
+            (tenant_id, nombre, exequatur, especialidad, telefono, email, cedula),
+        )
     if not medico_id:
         flash('No se pudo guardar el médico. Intente de nuevo.', 'error')
         return redirect(url_for('completar_perfil_inicial'))
     _vincular_usuario(tenant_id, current_user.id, medico_id)
+    sincronizar_licencias_usadas(tenant_id)
     execute_update(
         '''
         UPDATE empresas
@@ -142,6 +172,13 @@ def _guardar_medico(tenant_id):
         ''',
         (cedula, telefono, email, tenant_id),
     )
+    try:
+        from services.datos_guia_transacciones import (
+            sembrar_transacciones_guia_tenant,
+        )
+        sembrar_transacciones_guia_tenant(tenant_id)
+    except Exception:
+        pass
     flash(
         'Médico registrado y vinculado a su usuario. Ya puede operar.',
         'success',

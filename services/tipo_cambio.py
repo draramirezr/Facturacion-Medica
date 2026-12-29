@@ -185,5 +185,6 @@ def catalogo_precios(tasa=None):
         'compra_texto': f'{tasa["compra"]:.4f}' if tasa else None,
         'planes': planes,
         'usuario_dop': formato_dop(pesos_usuario) if pesos_usuario is not None else 'RD$ —',
+        'usuario_dop_valor': pesos_usuario,
         'usuario_usd': formato_usd(USUARIO_ADICIONAL_USD),
     }

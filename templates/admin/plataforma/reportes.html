@@ -31,29 +31,30 @@
     </div>
 
     <h2 class="h5 mb-3">Cobros</h2>
-    <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="p-3 rounded-4 csp-s-e7b6ea38">
+    <div class="row g-3 mb-4 align-items-stretch">
+        <div class="col-md-3 d-flex">
+            <div class="p-3 rounded-4 csp-s-e7b6ea38 h-100 w-100">
                 <small class="text-muted">Empresas pendientes</small>
                 <div class="fs-3 fw-bold">{{ resumen.empresas_deudoras }}</div>
                 <small>con factura sin cobrar</small>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="p-3 rounded-4 csp-s-e7b6ea38">
+        <div class="col-md-3 d-flex">
+            <div class="p-3 rounded-4 csp-s-e7b6ea38 h-100 w-100">
                 <small class="text-muted">Por cobrar</small>
                 <div class="fs-3 fw-bold">RD$ {{ '%.2f'|format(resumen.monto_deudoras) }}</div>
+                <small>suma de facturas sin cobrar</small>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="p-3 rounded-4 csp-s-e7b6ea38">
+        <div class="col-md-3 d-flex">
+            <div class="p-3 rounded-4 csp-s-e7b6ea38 h-100 w-100">
                 <small class="text-muted">Cobrado en periodo</small>
                 <div class="fs-3 fw-bold">RD$ {{ '%.2f'|format(resumen.pagada) }}</div>
                 <small>{{ resumen.cantidad_pagada }} facturas</small>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="p-3 rounded-4 csp-s-e7b6ea38">
+        <div class="col-md-3 d-flex">
+            <div class="p-3 rounded-4 csp-s-e7b6ea38 h-100 w-100">
                 <small class="text-muted">Pendiente en periodo</small>
                 <div class="fs-3 fw-bold">RD$ {{ '%.2f'|format(resumen.pendiente) }}</div>
                 <small>{{ resumen.cantidad_pendiente }} facturas</small>

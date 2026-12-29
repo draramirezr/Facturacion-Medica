@@ -841,7 +841,7 @@
     </section>
     {% endif %}
 
-    {% if can('configuracion.editar') %}
+    {% if can('configuracion.editar') and mostrar_correo_smtp %}
     <section class="settings-card">
         <details class="settings-fold" id="correo-consultorio">
         <summary>

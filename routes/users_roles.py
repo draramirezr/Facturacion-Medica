@@ -31,7 +31,11 @@ from services.external_ecf_pos_config import (
     contexto_configuracion_api_pos,
     procesar_accion_configuracion_api_pos,
 )
-from services.subscriptions import check_license_available, get_empresa_info
+from services.subscriptions import (
+    check_license_available,
+    get_empresa_info,
+    sincronizar_licencias_usadas,
+)
 from services.tenant_mail import resumen_correo_empresa
 
 logger = logging.getLogger(__name__)
@@ -533,6 +537,7 @@ def admin_usuarios_nuevo():
             medico_id if requiere_medico else None,
         )
         token = registrar_activacion_pendiente(usuario_id, tenant_id)
+        sincronizar_licencias_usadas(tenant_id)
         enviado, detalle = enviar_invitacion_activacion(
             tenant_id, nombre, email, token,
         )
@@ -782,6 +787,11 @@ def admin_usuarios_editar(usuario_id):
         if usuario_id == current_user.id and not activo:
             flash('No puedes desactivar tu propia cuenta', 'error')
             return redirect(url_for('admin_usuarios_editar', usuario_id=usuario_id))
+        if activo and not usuario.get('activo'):
+            licencia_ok, _, mensaje = check_license_available(tenant_id)
+            if not licencia_ok:
+                flash(f'No se puede reactivar el usuario: {mensaje}', 'error')
+                return redirect(url_for('admin_usuarios_editar', usuario_id=usuario_id))
 
         nuevos_permisos_gestion = rol_tiene_permisos(
             rol_id,
@@ -883,6 +893,7 @@ def admin_usuarios_editar(usuario_id):
             
             flash(f'Usuario {nombre} actualizado exitosamente', 'success')
         
+        sincronizar_licencias_usadas(tenant_id)
         return redirect(url_for('admin_usuarios'))
     
     roles, medicos, rol_seleccionado, medico_seleccionado = (
@@ -979,10 +990,19 @@ def _guardar_y_probar_correo_smtp(enviar_prueba=False):
     return False, detalle or 'No se pudo enviar el correo de prueba.'
 
 
+# El SMTP del consultorio queda oculto: el envío sale por el correo de plataforma.
+MOSTRAR_CORREO_SMTP = False
+
+
 @login_required
 @permission_required('configuracion.editar')
 def perfil_correo_prueba():
     """Envío de prueba SMTP (JSON) para mostrar progreso y errores en pantalla."""
+    if not MOSTRAR_CORREO_SMTP:
+        return jsonify(
+            ok=False,
+            mensaje='La configuración SMTP del consultorio no está disponible.',
+        ), 404
     if request.method != 'POST':
         return jsonify(ok=False, mensaje='Método no permitido'), 405
     ok, mensaje = _guardar_y_probar_correo_smtp(enviar_prueba=True)
@@ -1001,6 +1021,12 @@ def perfil_configuracion():
     
     if request.method == 'POST':
         if request.form.get('accion') == 'correo_smtp':
+            if not MOSTRAR_CORREO_SMTP:
+                flash(
+                    'La configuración SMTP del consultorio no está disponible.',
+                    'warning',
+                )
+                return redirect(url_for('perfil_configuracion'))
             redirect_correo = redirect(
                 url_for('perfil_configuracion', _anchor='correo-consultorio')
             )
@@ -1282,6 +1308,7 @@ def perfil_configuracion():
         papeleria=papeleria,
         smtp_presets=smtp_presets,
         smtp_estado=smtp_estado,
+        mostrar_correo_smtp=MOSTRAR_CORREO_SMTP,
     )
 
 

@@ -18,25 +18,74 @@ def _medicos_que_cuentan_licencia_sql():
     """
 
 
-def check_medico_catalog_limit(tenant_id):
-    """
-    Cada licencia de la empresa permite un médico operativo en catálogo.
-    Retorna (ok, usados, totales, mensaje).
-    """
-    empresa = execute_query(
+def contar_medicos_licencia(tenant_id):
+    fila = execute_query(_medicos_que_cuentan_licencia_sql(), (tenant_id,))
+    return int((fila or {}).get('total') or 0)
+
+
+def contar_usuarios_activos(tenant_id):
+    fila = execute_query(
+        """
+        SELECT COUNT(*) AS total FROM usuarios
+        WHERE tenant_id=%s AND activo=1
+        """,
+        (tenant_id,),
+    )
+    return int((fila or {}).get('total') or 0)
+
+
+def licencias_ocupadas(tenant_id):
+    """Una licencia cubre un médico y su usuario. El cupo sigue al mayor conteo real."""
+    return max(
+        contar_medicos_licencia(tenant_id),
+        contar_usuarios_activos(tenant_id),
+    )
+
+
+def sincronizar_licencias_usadas(tenant_id):
+    if not tenant_id:
+        return 0
+    usados = licencias_ocupadas(tenant_id)
+    execute_update(
+        'UPDATE empresas SET licencias_usadas=%s WHERE id=%s',
+        (usados, tenant_id),
+    )
+    return usados
+
+
+def _empresa_licencias(tenant_id):
+    return execute_query(
         """
         SELECT licencias_totales
         FROM empresas WHERE id=%s AND estado='activo'
         """,
         (tenant_id,),
     )
+
+
+def check_medico_catalog_limit(tenant_id):
+    """
+    Cada licencia de la empresa permite un médico operativo en catálogo.
+    Crear el médico también crea su usuario, así que ambos cupos deben caber.
+    Retorna (ok, usados, totales, mensaje).
+    """
+    empresa = _empresa_licencias(tenant_id)
     if not empresa:
         return False, 0, 0, 'Empresa no encontrada o inactiva'
     totales = int(empresa['licencias_totales'] or 0)
     if totales <= 0:
         return False, 0, 0, 'La empresa no tiene licencias configuradas'
-    fila = execute_query(_medicos_que_cuentan_licencia_sql(), (tenant_id,))
-    usados = int((fila or {}).get('total') or 0)
+    usados = contar_medicos_licencia(tenant_id)
+    usuarios = contar_usuarios_activos(tenant_id)
+    sincronizar_licencias_usadas(tenant_id)
+    if usados > totales:
+        return (
+            False,
+            usados,
+            totales,
+            f'Este centro tiene {usados} médicos activos y solo {totales} licencias. '
+            'Cada médico consume una licencia. Desactiva médicos o amplía el plan.',
+        )
     if usados >= totales:
         return (
             False,
@@ -45,7 +94,15 @@ def check_medico_catalog_limit(tenant_id):
             f'Has alcanzado el límite de médicos ({usados}/{totales} licencias). '
             'Solicite más licencias a soporte o al administrador de su plan.',
         )
-    restantes = totales - usados
+    if usuarios >= totales:
+        return (
+            False,
+            usados,
+            totales,
+            f'No hay licencias disponibles para crear el usuario del médico '
+            f'({usuarios}/{totales} en uso). Cada médico consume una licencia.',
+        )
+    restantes = totales - max(usados, usuarios)
     return (
         True,
         usados,
@@ -55,23 +112,17 @@ def check_medico_catalog_limit(tenant_id):
 
 
 def check_license_available(tenant_id):
-    empresa = execute_query(
-        """
-        SELECT licencias_totales, licencias_usadas,
-               (licencias_totales - licencias_usadas) AS disponibles
-        FROM empresas WHERE id=%s AND estado='activo'
-        """,
-        (tenant_id,),
-    )
+    empresa = _empresa_licencias(tenant_id)
     if not empresa:
         return False, 0, 'Empresa no encontrada o inactiva'
-    disponibles = empresa['disponibles']
+    totales = int(empresa['licencias_totales'] or 0)
+    usados = sincronizar_licencias_usadas(tenant_id)
+    disponibles = totales - usados
     if disponibles <= 0:
         return (
             False,
             0,
-            f"No hay licencias disponibles "
-            f"({empresa['licencias_usadas']}/{empresa['licencias_totales']} en uso)",
+            f'No hay licencias disponibles ({usados}/{totales} en uso)',
         )
     return True, disponibles, f'{disponibles} licencias disponibles'
 

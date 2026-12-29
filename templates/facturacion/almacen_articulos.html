@@ -7,6 +7,9 @@
 <style nonce="{{ csp_nonce }}">
     .alm-hero { background: linear-gradient(135deg, {{ tema.primary }}15, {{ tema.primary_light }}30); border-radius: 18px; padding: 1.6rem 2rem; margin-bottom: 1.25rem; }
     .alm-hero p { color: var(--ars-shell-muted, #64748b); }
+    .alm-hero h1 { color: var(--primary-color, #0891b2) !important; font-weight: 800; }
+    .alm-hero .btn-outline-danger { border: 1px solid #dc2626 !important; background: var(--ars-shell-surface, #fff); }
+    .alm-filtrar { min-width: 0 !important; white-space: nowrap; padding-left: 1.4rem; padding-right: 1.4rem; }
     .alm-kpis .alm-kpi { background: var(--ars-shell-surface, #fff); border: 1px solid var(--ars-shell-border, #e2e8f0); border-radius: 14px; padding: .9rem 1.1rem; color: var(--ars-shell-text, #0f172a); }
     .alm-kpi .alm-kpi-label { font-size: .78rem; color: var(--ars-shell-muted, #64748b); text-transform: uppercase; letter-spacing: .03em; font-weight: 700; }
     .alm-kpi .alm-kpi-valor { font-size: 1.45rem; font-weight: 800; }
@@ -51,12 +54,12 @@
 
     <form class="alm-filters" method="GET">
         <div class="row g-3 align-items-end">
-            <div class="col-lg-3"><label class="form-label" for="buscar">Buscar</label><input class="form-control" id="buscar" name="buscar" value="{{ filtros.get('buscar','') }}" placeholder="Código o descripción"></div>
+            <div class="col-12 col-lg"><label class="form-label" for="buscar">Buscar</label><input class="form-control" id="buscar" name="buscar" value="{{ filtros.get('buscar','') }}" placeholder="Código o descripción"></div>
             <div class="col-6 col-lg-2"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo"><option value="">Todos</option>{% for valor, etiqueta in etiquetas_tipo.items() %}<option value="{{ valor }}" {% if filtros.get('tipo') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
             <div class="col-6 col-lg-2"><label class="form-label" for="estado">Estado</label><select class="form-select" id="estado" name="estado">{% for valor, etiqueta in [('activos','Activos'),('inactivos','Desactivados'),('todos','Todos')] %}<option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
             <div class="col-6 col-lg-2"><label class="form-label" for="existencia">Existencia</label><select class="form-select" id="existencia" name="existencia">{% for valor, etiqueta in [('','Todas'),('con','Con existencia'),('sin','Sin existencia')] %}<option value="{{ valor }}" {% if filtros.get('existencia','') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
             <div class="col-6 col-lg-2"><label class="form-label" for="orden">Ordenar</label><select class="form-select" id="orden" name="orden">{% for valor, etiqueta in [('descripcion','Descripción'),('codigo','Código'),('existencia_asc','Menor existencia'),('existencia_desc','Mayor existencia')] %}<option value="{{ valor }}" {% if filtros.get('orden','descripcion') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
-            <div class="col-lg-1"><button class="btn btn-outline-primary w-100" type="submit" title="Filtrar"><i class="fas fa-search"></i></button></div>
+            <div class="col-12 col-lg-auto"><button class="btn btn-primary alm-filtrar w-100" type="submit"><i class="fas fa-filter me-1"></i>Filtrar</button></div>
         </div>
     </form>
 

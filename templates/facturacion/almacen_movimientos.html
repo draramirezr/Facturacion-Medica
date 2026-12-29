@@ -7,6 +7,9 @@
 <style nonce="{{ csp_nonce }}">
     .alm-hero { background: linear-gradient(135deg, {{ tema.primary }}15, {{ tema.primary_light }}30); border-radius: 18px; padding: 1.6rem 2rem; margin-bottom: 1.25rem; }
     .alm-hero p { color: var(--ars-shell-muted, #64748b); }
+    .alm-hero h1 { color: var(--primary-color, #0891b2) !important; font-weight: 800; }
+    .alm-hero .btn-outline-danger { border: 1px solid #dc2626 !important; background: var(--ars-shell-surface, #fff); }
+    .alm-filtrar { min-width: 0 !important; white-space: nowrap; padding-left: 1.4rem; padding-right: 1.4rem; }
     .alm-filters, .alm-table { background: var(--ars-shell-surface, #fff); border: 1px solid var(--ars-shell-border, #e2e8f0); border-radius: 15px; padding: 1.1rem; margin-bottom: 1.25rem; color: var(--ars-shell-text, #0f172a); }
     .alm-table { padding: 0; overflow: hidden; }
     .alm-table th { background: var(--primary-dark) !important; color: white !important; padding: .85rem; border: 0; white-space: nowrap; }
@@ -37,11 +40,11 @@
 
     <form class="alm-filters" method="GET">
         <div class="row g-3 align-items-end">
-            <div class="col-lg-4"><label class="form-label" for="articulo_id">Artículo</label><select class="form-select" id="articulo_id" name="articulo_id"><option value="">Todos</option>{% for item in articulos %}<option value="{{ item['id'] }}" {% if filtros.get('articulo_id','')|string == item['id']|string %}selected{% endif %}>{{ item['codigo'] }} · {{ item['descripcion'] }}{% if not item['activo'] %} (desactivado){% endif %}</option>{% endfor %}</select></div>
+            <div class="col-12 col-lg"><label class="form-label" for="articulo_id">Artículo</label><select class="form-select" id="articulo_id" name="articulo_id"><option value="">Todos</option>{% for item in articulos %}<option value="{{ item['id'] }}" {% if filtros.get('articulo_id','')|string == item['id']|string %}selected{% endif %}>{{ item['codigo'] }} · {{ item['descripcion'] }}{% if not item['activo'] %} (desactivado){% endif %}</option>{% endfor %}</select></div>
             <div class="col-6 col-lg-2"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo"><option value="">Todos</option>{% for valor, etiqueta in etiquetas_movimiento.items() %}<option value="{{ valor }}" {% if filtros.get('tipo') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
             <div class="col-6 col-lg-2"><label class="form-label" for="desde">Desde</label><input class="form-control" type="date" id="desde" name="desde" value="{{ desde }}"></div>
             <div class="col-6 col-lg-2"><label class="form-label" for="hasta">Hasta</label><input class="form-control" type="date" id="hasta" name="hasta" value="{{ hasta }}"></div>
-            <div class="col-6 col-lg-2"><button class="btn btn-outline-primary w-100" type="submit"><i class="fas fa-filter me-1"></i>Filtrar</button></div>
+            <div class="col-12 col-lg-auto"><button class="btn btn-primary alm-filtrar w-100" type="submit"><i class="fas fa-filter me-1"></i>Filtrar</button></div>
         </div>
         {% if articulo %}
         <div class="alm-actual mt-3 d-flex flex-wrap gap-3 align-items-center">

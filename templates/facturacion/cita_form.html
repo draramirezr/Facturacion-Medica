@@ -16,6 +16,11 @@
     .appointment-card h2 { margin-bottom:1rem; padding-bottom:.65rem; border-bottom:1px solid var(--ars-shell-border); color:var(--primary-dark); font-size:1rem; }
     .required::after { content:" *"; color:var(--primary-color); }
     .origin-note { padding:.8rem; border:1px solid {{ tema.primary }}25; border-radius:10px; background:{{ tema.primary }}09; color:var(--ars-shell-muted); font-size:.78rem; }
+    .appointment-actions { display:flex; justify-content:flex-end; align-items:center; gap:.5rem; flex-wrap:wrap; }
+    .appointment-actions > .btn { height:44px !important; min-height:44px !important; margin:0 !important; padding:.55rem 1rem !important;
+        display:inline-flex !important; align-items:center !important; justify-content:center !important; box-sizing:border-box !important; }
+    .appointment-actions > .btn-outline-secondary,
+    .appointment-actions > .btn-primary { flex:0 0 240px !important; width:240px !important; min-width:240px !important; max-width:240px !important; }
 </style>
 <div class="container py-4">
     <div class="appointment-shell">
@@ -63,7 +68,7 @@
                 <div class="mb-3"><label class="form-label required">Motivo de la cita</label><textarea class="form-control" name="motivo" rows="3" maxlength="2000" required>{{ form_data.get('motivo', consulta_origen['proxima_motivo'] if consulta_origen else '') or '' }}</textarea></div>
                 <div><label class="form-label">Indicaciones o notas</label><textarea class="form-control" name="notas" rows="3" maxlength="3000">{{ form_data.get('notas', consulta_origen['indicaciones_seguimiento'] if consulta_origen else '') or '' }}</textarea></div>
             </section>
-            <div class="d-flex justify-content-end gap-2 flex-wrap"><a class="btn btn-outline-secondary" href="{{ url_for('facturacion_citas') }}">Descartar</a>{% if cita and cita['estado'] in ['Programada','Confirmada'] %}<button class="btn btn-outline-primary" type="submit" name="accion" value="reenviar_aviso">Reenviar aviso al paciente</button>{% endif %}<button class="btn btn-primary" type="submit"><i class="fas fa-save me-2"></i>{{ 'Guardar cambios' if cita else 'Programar cita' }}</button></div>
+            <div class="appointment-actions"><a class="btn btn-outline-secondary" href="{{ url_for('facturacion_citas') }}">Descartar</a>{% if cita and cita['estado'] in ['Programada','Confirmada'] %}<button class="btn btn-outline-primary" type="submit" name="accion" value="reenviar_aviso">Reenviar aviso al paciente</button>{% endif %}<button class="btn btn-primary" type="submit"><i class="fas fa-save me-2"></i>{{ 'Guardar cambios' if cita else 'Programar cita' }}</button></div>
         </form>
         {% if cita and puede_reagendar|default(false) %}
         <section class="appointment-card mt-4" id="reagendar">

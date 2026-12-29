@@ -31,7 +31,7 @@ def usuario_es_dueno_software(user):
 def destino_inicio_sesion(user=None):
     """Página inicial según si opera el software o un consultorio."""
     if usuario_es_dueno_software(user):
-        return 'admin_empresas'
+        return 'plataforma_dashboard'
     try:
         from services.onboarding import perfil_inicial_pendiente
         if perfil_inicial_pendiente(user):

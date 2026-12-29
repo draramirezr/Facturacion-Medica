@@ -17,6 +17,7 @@ from core.tenant import get_current_tenant_id
 from core.presentation import hora_input
 from routes.support import sanitize_input, validate_email, validate_int
 from services.centro_contexto import centro_para_nuevo_registro
+from services.plan_features import requiere_plan_agenda
 from services.tenant_mail import notificar_paciente
 import hashlib
 import logging
@@ -412,7 +413,7 @@ def aplicar_email_paciente_opcional(tenant_id, paciente_id, email_raw):
     if not validate_email(email):
         return 'Indique un correo válido para avisos o déjelo en blanco.'
     if not execute_query(
-        'SELECT id FROM pacientes WHERE id=%s AND tenant_id=%s',
+        'SELECT id FROM pacientes WHERE id=%s AND tenant_id=%s AND activo=1',
         (paciente_id, tenant_id),
     ):
         return 'El paciente seleccionado no es válido.'
@@ -439,7 +440,7 @@ def contexto_formulario_cita(tenant_id, medico_id_restringido=None):
     return {
         'pacientes': execute_query(
             'SELECT id, nombre, cedula, telefono FROM pacientes '
-            'WHERE tenant_id=%s ORDER BY nombre',
+            'WHERE tenant_id=%s AND activo=1 ORDER BY nombre',
             (tenant_id,), fetch='all'
         ) or [],
         'medicos': execute_query(
@@ -483,7 +484,7 @@ def validar_formulario_cita(tenant_id, cita_id=None):
     except ValueError:
         return None, 'La fecha u hora no es válida'
     paciente = execute_query(
-        'SELECT id FROM pacientes WHERE id=%s AND tenant_id=%s',
+        'SELECT id FROM pacientes WHERE id=%s AND tenant_id=%s AND activo=1',
         (paciente_id, tenant_id)
     )
     medico = execute_query(
@@ -525,14 +526,15 @@ def validar_formulario_cita(tenant_id, cita_id=None):
 
 @login_required
 @permission_required('citas.ver')
+@requiere_plan_agenda
 def facturacion_citas():
     tenant_id = get_current_tenant_id()
     medico_id_restringido = medico_id_agenda_restringida()
     actualizar_citas_vencidas(tenant_id)
     enviar_recordatorios_citas(tenant_id)
-    vista = request.args.get('vista', 'mes')
+    vista = request.args.get('vista', 'hoy')
     if vista not in ['mes', 'hoy', 'proximas', 'todas']:
-        vista = 'mes'
+        vista = 'hoy'
     mes_texto = request.args.get('mes', ahora_clinica().strftime('%Y-%m'))
     try:
         primer_dia = datetime.strptime(mes_texto, '%Y-%m').date().replace(day=1)
@@ -621,6 +623,7 @@ def facturacion_citas():
 
 @login_required
 @permission_required('citas.crear')
+@requiere_plan_agenda
 def facturacion_citas_nueva():
     tenant_id = get_current_tenant_id()
     medico_id_restringido = medico_id_agenda_restringida()
@@ -714,6 +717,7 @@ def facturacion_citas_nueva():
 
 @login_required
 @permission_required('citas.editar')
+@requiere_plan_agenda
 def facturacion_cita_editar(cita_id):
     tenant_id = get_current_tenant_id()
     medico_id_restringido = medico_id_agenda_restringida()
@@ -851,6 +855,7 @@ def facturacion_cita_editar(cita_id):
 
 @login_required
 @permission_required('citas.editar')
+@requiere_plan_agenda
 def facturacion_cita_estado(cita_id):
     tenant_id = get_current_tenant_id()
     medico_id_restringido = medico_id_agenda_restringida()

@@ -171,7 +171,7 @@ class DuenoSoftwareTests(unittest.TestCase):
         )
         self.assertTrue(usuario_es_dueno_software(owner))
         self.assertTrue(usuario_es_administrador(owner))
-        self.assertEqual(destino_inicio_sesion(owner), 'admin_empresas')
+        self.assertEqual(destino_inicio_sesion(owner), 'plataforma_dashboard')
         self.assertFalse(usuario_es_dueno_software(tenant_admin))
         self.assertTrue(usuario_es_administrador(tenant_admin))
         self.assertEqual(destino_inicio_sesion(tenant_admin), 'facturacion_menu')
