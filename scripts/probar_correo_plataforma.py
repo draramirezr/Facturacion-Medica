@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Prueba el correo de plataforma (ZeptoMail API / SMTP) sin commit ni deploy.
+Prueba el correo de plataforma (Resend / ZeptoMail / SMTP) sin commit ni deploy.
 
 Uso:
   py scripts/probar_correo_plataforma.py tu@correo.com
   py scripts/probar_correo_plataforma.py --solo-config
 
 Variables en .env (raíz del proyecto):
-  ZEPTOMAIL_API_KEY, ZOHO_FROM_EMAIL, APP_BASE_URL (para prueba de activación)
+  RESEND_API_KEY, ZOHO_FROM_EMAIL, APP_BASE_URL (para prueba de activación)
 """
 import os
 import sys
@@ -26,6 +26,8 @@ def _mostrar_config():
     from services.platform_mail import (
         _config_zoho,
         _preferir_api,
+        _preferir_resend,
+        _resend_api_key,
         _zeptomail_api_url,
         _zeptomail_token,
         plataforma_correo_configurado,
@@ -33,10 +35,18 @@ def _mostrar_config():
 
     cfg = _config_zoho()
     token = _zeptomail_token()
+    clave_resend = _resend_api_key()
+    if _preferir_resend():
+        modo = 'Resend'
+    elif _preferir_api():
+        modo = 'ZeptoMail'
+    else:
+        modo = 'SMTP'
     print('--- Configuración correo plataforma ---')
     print('Listo para enviar:', plataforma_correo_configurado())
-    print('Modo preferido:', 'API' if _preferir_api() else 'SMTP')
-    print('API URL:', _zeptomail_api_url())
+    print('Modo preferido:', modo)
+    print('Resend key:', 'sí' if clave_resend else 'no')
+    print('API URL Zepto:', _zeptomail_api_url())
     print('Zepto token:', 'sí' if token else 'no')
     print('From:', cfg.get('remitente') or '(vacío)')
     print('SMTP host:', cfg.get('host'), 'puerto:', cfg.get('port'))
@@ -52,7 +62,7 @@ def _enviar_prueba(destino):
         destino,
         'Prueba ClinicRD (script local)',
         (
-            '<p>Si ves este mensaje, ZeptoMail / SMTP de plataforma funciona.</p>'
+            '<p>Si ves este mensaje, el correo de plataforma (Resend) funciona.</p>'
             '<p>Puedes hacer commit y deploy con confianza.</p>'
         ),
     )

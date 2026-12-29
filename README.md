@@ -23,7 +23,7 @@ Sistema completo de gestión de facturación médica con control de usuarios, pa
 
 - Python 3.8+
 - MySQL 5.7+ o MariaDB 10.3+
-- Buzón Zoho Mail de ClinicRD (SMTP) para correo de plataforma
+- Cuenta Resend con el dominio clinicrd.com verificado, para correo de plataforma
 
 ## 🔧 Instalación
 
@@ -74,12 +74,9 @@ MYSQL_DATABASE=facturacion_medica
 # O usando URL completa:
 # MYSQL_URL=mysql://usuario:password@host:3306/database
 
-# Email (Zoho — ClinicRD)
-ZOHO_SMTP_HOST=smtp.zoho.com
-ZOHO_SMTP_PORT=587
-ZOHO_SMTP_USER=noreply@tudominio.com
-ZOHO_SMTP_PASSWORD=contraseña_o_app_password
-ZOHO_FROM_EMAIL=noreply@tudominio.com
+# Email (Resend — ClinicRD)
+RESEND_API_KEY=re_xxxxxxxx
+ZOHO_FROM_EMAIL=noreply@clinicrd.com
 ZOHO_FROM_NAME=ClinicRD
 
 # Entorno
@@ -191,9 +188,10 @@ Filtros disponibles:
 
 Correo de plataforma (activaciones, contacto, facturas de suscripción, fallback si el consultorio no tiene SMTP):
 
-1. Configurar Zoho Mail con dominio verificado (SPF/DKIM).
-2. Variables en `.env` o Railway: `ZOHO_SMTP_*` (ver `.env.example`).
-3. Cada consultorio puede usar su propio SMTP en **Configuración → Correo del consultorio**.
+1. Verificar `clinicrd.com` en Resend (DKIM/SPF).
+2. Variables en `.env` o Railway: `RESEND_API_KEY` y `ZOHO_FROM_EMAIL` (ver `.env.example`).
+3. ZeptoMail (`ZEPTOMAIL_API_KEY`) queda de respaldo si Resend no está configurado.
+4. Cada consultorio puede usar su propio SMTP en **Configuración → Correo del consultorio**.
 
 ## 🚀 Despliegue a Producción
 

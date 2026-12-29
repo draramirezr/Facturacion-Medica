@@ -88,13 +88,13 @@ def enviar_invitacion_activacion(tenant_id, nombre, email, token):
     ):
         return True, enlace
     return False, detalle or (
-        'Configure el correo SMTP del consultorio o Zoho (ZOHO_SMTP_*) '
+        'Configure el correo SMTP del consultorio o Resend (RESEND_API_KEY) '
         'para enviar la invitación.'
     )
 
 
 def enviar_correo_activacion_demo(nombre, email, token, horas_validez=72):
-    """Demo público: siempre desde el buzón Zoho de ClinicRD (noreply@clinicrd.com)."""
+    """Demo público: siempre desde ClinicRD (noreply@clinicrd.com)."""
     from services.platform_mail import enviar_correo_plataforma
 
     try:
@@ -120,5 +120,5 @@ def enviar_correo_activacion_demo(nombre, email, token, horas_validez=72):
         return True, enlace
     return False, detalle or (
         'No se pudo enviar el correo de activación. '
-        'Revise la configuración Zoho (ZOHO_SMTP_*).'
+        'Revise RESEND_API_KEY y el dominio clinicrd.com en Resend.'
     )

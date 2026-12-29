@@ -169,7 +169,7 @@ def enviar_contacto():
     from services.platform_mail import enviar_correo_plataforma, plataforma_correo_configurado
 
     if not plataforma_correo_configurado():
-        logger.warning('Contacto de %s no enviado: falta Zoho plataforma', email)
+        logger.warning('Contacto de %s no enviado: falta correo de plataforma', email)
         flash(
             f'Ahora mismo no se pudo enviar el correo. Escríbenos a '
             f'{soporte["email"]} o llama al {soporte["telefono"]}.',

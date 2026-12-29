@@ -1,4 +1,7 @@
-"""Correo saliente de ClinicRD (Zoho) cuando el consultorio no tiene SMTP propio."""
+"""Correo saliente de ClinicRD cuando el consultorio no tiene SMTP propio.
+
+En Railway se usa Resend (API HTTPS). ZeptoMail y SMTP Zoho quedan de respaldo.
+"""
 
 import base64
 import logging
@@ -27,6 +30,7 @@ def _datos_respuesta(reply_to, nombre_reply):
 ZEPTOMAIL_API_DEFAULT = 'https://cpaas.zoho.com/v1.1/email'
 ZEPTOMAIL_SMTP_HOST = 'smtp.zeptomail.com'
 ZEPTOMAIL_SMTP_USER = 'emailapikey'
+RESEND_API_DEFAULT = 'https://api.resend.com/emails'
 
 
 def _parse_port(default=587):
@@ -35,6 +39,22 @@ def _parse_port(default=587):
         return int(raw)
     except (TypeError, ValueError):
         return default
+
+
+def _resend_api_key():
+    return os.getenv('RESEND_API_KEY', '').strip().strip('"').strip("'")
+
+
+def _resend_api_url():
+    return os.getenv('RESEND_API_URL', '').strip() or RESEND_API_DEFAULT
+
+
+def _en_nube():
+    return bool(
+        os.getenv('RAILWAY_ENVIRONMENT')
+        or os.getenv('RAILWAY_PROJECT_ID')
+        or os.getenv('FLASK_ENV', '').lower() == 'production'
+    )
 
 
 def _zeptomail_token():
@@ -103,6 +123,8 @@ def plataforma_correo_configurado():
     cfg = _config_zoho()
     if not cfg['remitente']:
         return False
+    if _resend_api_key():
+        return True
     return bool(cfg['password'])
 
 
@@ -255,6 +277,107 @@ def _enviar_zeptomail(
     return True, 'Correo enviado'
 
 
+def _from_resend(cfg):
+    nombre = (cfg.get('nombre_remitente') or 'ClinicRD').strip()
+    correo = (cfg.get('remitente') or '').strip()
+    if nombre and correo:
+        return f'{nombre} <{correo}>'
+    return correo
+
+
+def _detalle_error_resend(respuesta):
+    mensaje = ''
+    try:
+        cuerpo = respuesta.json()
+        if isinstance(cuerpo, dict):
+            mensaje = (
+                cuerpo.get('message')
+                or cuerpo.get('error')
+                or ''
+            )
+            if isinstance(mensaje, dict):
+                mensaje = mensaje.get('message') or str(mensaje)
+    except ValueError:
+        mensaje = (respuesta.text or '')[:300]
+    mensaje = str(mensaje or '').strip()
+    codigo = respuesta.status_code
+    if codigo == 429:
+        return (
+            'Resend alcanzó el límite de envíos del plan. '
+            'Espere a que se reinicie la cuota o suba de plan.'
+        )
+    if codigo in (401, 403):
+        return (
+            'Resend rechazó la clave o el remitente. '
+            'Verifique RESEND_API_KEY y que clinicrd.com esté verificado.'
+        )
+    if mensaje:
+        return f'Resend no aceptó el correo ({codigo}): {mensaje}'
+    return f'Resend no aceptó el correo ({codigo}).'
+
+
+def _enviar_resend(
+    destinatario, asunto, html, cfg, adjuntos=None, reply_to=None, texto=None,
+    nombre_reply=None,
+):
+    clave = _resend_api_key()
+    if not clave:
+        return False, 'Resend no configurado'
+    reply, nombre_respuesta = _datos_respuesta(reply_to, nombre_reply)
+    payload = {
+        'from': _from_resend(cfg),
+        'to': [destinatario],
+        'subject': asunto or '',
+        'html': html,
+    }
+    if texto:
+        payload['text'] = texto
+    if reply:
+        payload['reply_to'] = (
+            f'{nombre_respuesta} <{reply}>'
+            if nombre_respuesta and nombre_respuesta != reply
+            else reply
+        )
+    if adjuntos:
+        payload['attachments'] = [
+            {
+                'filename': nombre,
+                'content': base64.b64encode(contenido).decode('ascii'),
+            }
+            for nombre, contenido, _mime in adjuntos
+        ]
+    try:
+        respuesta = requests.post(
+            _resend_api_url(),
+            headers={
+                'Authorization': f'Bearer {clave}',
+                'Content-Type': 'application/json',
+            },
+            json=payload,
+            timeout=30,
+        )
+    except requests.RequestException as error:
+        logger.error('Resend HTTP falló: %s', error, exc_info=True)
+        return False, f'No se pudo contactar Resend: {error}'
+    if respuesta.status_code not in (200, 201):
+        logger.error(
+            'Resend rechazó el envío: %s %s',
+            respuesta.status_code,
+            respuesta.text[:500],
+        )
+        return False, _detalle_error_resend(respuesta)
+    return True, 'Correo enviado'
+
+
+def _preferir_resend():
+    modo = os.getenv('PLATFORM_MAIL_MODE', '').strip().lower()
+    if modo == 'resend':
+        return True
+    if modo in ('smtp', 'api', 'zeptomail'):
+        return False
+    return bool(_resend_api_key())
+
+
 def _preferir_api():
     modo = os.getenv('PLATFORM_MAIL_MODE', '').strip().lower()
     if modo == 'api':
@@ -283,7 +406,7 @@ def enviar_correo_plataforma(
     remitente=None,
     nombre_remitente=None,
 ):
-    """Envía correo desde ClinicRD (ZeptoMail API o SMTP Zoho)."""
+    """Envía correo desde ClinicRD (Resend, ZeptoMail API o SMTP Zoho)."""
     if not destinatario:
         return False, 'No hay destinatario'
     cfg = _config_zoho()
@@ -297,8 +420,25 @@ def enviar_correo_plataforma(
             'Falta ZOHO_FROM_EMAIL (p. ej. noreply@clinicrd.com).'
         )
 
+    modo = os.getenv('PLATFORM_MAIL_MODE', '').strip().lower()
+    clave_resend = _resend_api_key()
+    detalle_resend = None
+    if clave_resend and _preferir_resend():
+        ok, detalle = _enviar_resend(
+            destinatario, asunto, html, cfg,
+            adjuntos=adjuntos, reply_to=reply_to, texto=texto,
+            nombre_reply=nombre_reply,
+        )
+        if ok:
+            return True, detalle
+        detalle_resend = detalle
+        if modo == 'resend':
+            return False, detalle
+        logger.warning('Resend falló; se intenta el respaldo: %s', detalle)
+
     token = _zeptomail_token()
-    if token and (_preferir_api() or not cfg['password']):
+    detalle_zepto = None
+    if token and modo != 'smtp' and (_preferir_api() or not cfg['password']):
         ok, detalle = _enviar_zeptomail(
             destinatario, asunto, html, cfg,
             adjuntos=adjuntos, reply_to=reply_to, texto=texto,
@@ -307,13 +447,28 @@ def enviar_correo_plataforma(
         )
         if ok:
             return True, detalle
-        if not cfg['password']:
-            return False, detalle
+        detalle_zepto = detalle
 
-    if not cfg['password']:
-        return False, (
-            'En Railway configure ZEPTOMAIL_API_KEY (recomendado) o '
-            'ZOHO_SMTP_PASSWORD. El SMTP directo suele quedar bloqueado.'
+    password_smtp = (
+        os.getenv('ZOHO_SMTP_PASSWORD', '').strip()
+        or os.getenv('PLATFORM_SMTP_PASSWORD', '').strip()
+    )
+    if not password_smtp:
+        return False, detalle_resend or detalle_zepto or (
+            'En Railway configure RESEND_API_KEY (recomendado) o '
+            'ZEPTOMAIL_API_KEY / ZOHO_SMTP_PASSWORD. '
+            'El SMTP directo suele quedar bloqueado.'
+        )
+
+    # En Railway el SMTP de ZeptoMail suele agotar el tiempo.
+    if (
+        _en_nube()
+        and cfg['host'] == ZEPTOMAIL_SMTP_HOST
+        and modo != 'smtp'
+    ):
+        return False, detalle_resend or detalle_zepto or (
+            'En Railway configure RESEND_API_KEY. '
+            'El SMTP de ZeptoMail suele quedar bloqueado.'
         )
 
     try:
@@ -337,7 +492,7 @@ def enviar_correo_plataforma(
                 host, puerto, ssl_directo, error,
             )
 
-    if token:
+    if token and modo != 'smtp' and not detalle_zepto:
         ok, detalle = _enviar_zeptomail(
             destinatario, asunto, html, cfg,
             adjuntos=adjuntos, reply_to=reply_to, texto=texto,
@@ -346,14 +501,15 @@ def enviar_correo_plataforma(
         )
         if ok:
             return True, detalle
+        detalle_zepto = detalle
 
     detalle = describir_error_smtp(ultimo_error) if ultimo_error else 'Error SMTP'
     if 'espera' in detalle.lower() or 'bloqueada' in detalle.lower():
         detalle += (
-            ' En Railway use ZeptoMail (Zoho): variable ZEPTOMAIL_API_KEY '
-            'desde https://www.zoho.com/zeptomail/'
+            ' En Railway use Resend: variable RESEND_API_KEY '
+            'desde https://resend.com/api-keys'
         )
-    return False, detalle
+    return False, detalle_resend or detalle_zepto or detalle
 
 
 def enviar_desde_soporte(

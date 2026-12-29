@@ -31,6 +31,7 @@ for _clave, _valor in (
 # Sin credenciales de correo reales: ningún test debe poder enviar emails.
 for _clave in (
     'ZOHO_SMTP_USER', 'ZOHO_SMTP_PASSWORD', 'SENDGRID_API_KEY',
+    'RESEND_API_KEY', 'ZEPTOMAIL_API_KEY', 'ZOHO_ZEPTOMAIL_API_KEY',
 ):
     os.environ[_clave] = ''
 
