@@ -14,7 +14,12 @@ from auth.helpers import usuario_es_dueno_software
 from core.config import url_publica_base
 from core.presentation import datos_seo, obtener_soporte, SEO_PAGINAS
 from core.security import rate_limit
-from routes.support import error_nombre_persona, sanitize_input, validate_email
+from routes.support import (
+    error_nombre_persona,
+    sanitize_input,
+    validate_digits,
+    validate_email,
+)
 from services.platform import registrar_vista_pagina
 from services.tipo_cambio import catalogo_precios
 
@@ -154,9 +159,10 @@ def enviar_contacto():
         return redirect(url_for('index', _anchor='contacto'))
     nombre = re.sub(r'\s+', ' ', sanitize_input(request.form.get('nombre', ''), 100)).strip()
     email = (request.form.get('email') or '').strip().lower()
+    telefono = re.sub(r'\D', '', request.form.get('telefono', '') or '')
     mensaje = sanitize_input(request.form.get('mensaje', ''), 2000)
-    if not all((nombre, email, mensaje)):
-        flash('Completa nombre, correo y mensaje para escribirnos.', 'error')
+    if not all((nombre, email, telefono, mensaje)):
+        flash('Completa nombre, correo, teléfono y mensaje para escribirnos.', 'error')
         return redirect(url_for('index', _anchor='contacto'))
     error_nombre = error_nombre_persona(nombre)
     if error_nombre:
@@ -165,8 +171,16 @@ def enviar_contacto():
     if not validate_email(email):
         flash('Ingresa un correo electrónico válido.', 'error')
         return redirect(url_for('index', _anchor='contacto'))
+    if not validate_digits(telefono, 10):
+        flash('El teléfono debe tener 10 números, sin letras ni signos.', 'error')
+        return redirect(url_for('index', _anchor='contacto'))
     soporte = obtener_soporte()
-    from services.platform_mail import enviar_correo_plataforma, plataforma_correo_configurado
+    from services.email_content import correo_acuse_contacto
+    from services.platform_mail import (
+        enviar_correo_plataforma,
+        enviar_desde_soporte,
+        plataforma_correo_configurado,
+    )
 
     if not plataforma_correo_configurado():
         logger.warning('Contacto de %s no enviado: falta correo de plataforma', email)
@@ -181,6 +195,7 @@ def enviar_contacto():
         f'<p>Nuevo mensaje desde el formulario de clinicrd.com.</p>'
         f'<p><strong>Nombre:</strong> {escape(nombre)}</p>'
         f'<p><strong>Correo:</strong> {escape(email)}</p>'
+        f'<p><strong>Teléfono:</strong> {escape(telefono)}</p>'
         f'<p><strong>Mensaje:</strong></p>'
         f'<p>{escape(mensaje).replace(chr(10), "<br>")}</p>'
         f'<p>Responda a este correo para escribirle a {escape(email)}.</p>'
@@ -188,7 +203,8 @@ def enviar_contacto():
     texto = (
         'Nuevo mensaje desde el formulario de clinicrd.com.\n\n'
         f'Nombre: {nombre}\n'
-        f'Correo: {email}\n\n'
+        f'Correo: {email}\n'
+        f'Teléfono: {telefono}\n\n'
         f'{mensaje}\n'
     )
     ok, detalle = enviar_correo_plataforma(
@@ -202,7 +218,31 @@ def enviar_contacto():
     )
     logger.info('Contacto de %s hacia %s: %s', email, destino, 'ok' if ok else detalle)
     if ok:
-        flash('Recibimos tu mensaje. Te escribimos pronto.', 'success')
+        asunto_acuse, texto_acuse, html_acuse = correo_acuse_contacto(nombre)
+        acuse_ok, acuse_detalle = enviar_desde_soporte(
+            email,
+            asunto_acuse,
+            html_acuse,
+            texto=texto_acuse,
+            nombre_destinatario=nombre,
+        )
+        logger.info(
+            'Acuse de contacto hacia %s: %s',
+            email,
+            'ok' if acuse_ok else acuse_detalle,
+        )
+        if acuse_ok:
+            flash(
+                'Recibimos tu mensaje. Te enviamos un correo de confirmación. '
+                'Te contactaremos en un plazo de 24 horas.',
+                'success',
+            )
+        else:
+            logger.error('Error enviando acuse de contacto: %s', acuse_detalle)
+            flash(
+                'Recibimos tu mensaje. Te contactaremos en un plazo de 24 horas.',
+                'success',
+            )
     else:
         logger.error('Error enviando contacto: %s', detalle)
         flash(

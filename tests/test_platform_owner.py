@@ -84,6 +84,8 @@ class PlatformOwnerTests(unittest.TestCase):
         self.assertIn("url_for('enviar_contacto')", plantilla)
         self.assertIn('soporte.telefono', plantilla)
         self.assertIn('id="contacto"', plantilla)
+        self.assertIn('name="telefono"', plantilla)
+        self.assertIn('data-digits-only="10"', plantilla)
         self.assertIn('application/ld+json', plantilla)
         self.assertIn('og:title', plantilla)
         self.assertIn('seo.canonical', plantilla)
@@ -145,13 +147,76 @@ class PlatformOwnerTests(unittest.TestCase):
         with app_module.app.test_request_context(
             '/contacto',
             method='POST',
-            data={'nombre': '', 'email': 'invalido', 'mensaje': ''},
+            data={'nombre': '', 'email': 'invalido', 'telefono': '', 'mensaje': ''},
         ):
             with patch.object(public_routes, 'flash') as avisos:
                 redireccion = public_routes.enviar_contacto()
         self.assertEqual(redireccion.status_code, 302)
         self.assertTrue(redireccion.location.endswith('#contacto'))
         avisos.assert_called()
+
+    def test_public_contact_rejects_phone_with_letters(self):
+        import routes.public as public_routes
+
+        with app_module.app.test_request_context(
+            '/contacto',
+            method='POST',
+            data={
+                'nombre': 'Matias',
+                'email': 'persona@example.com',
+                'telefono': '809ABC1234',
+                'mensaje': 'Hola',
+            },
+        ):
+            with patch.object(public_routes, 'flash') as avisos:
+                redireccion = public_routes.enviar_contacto()
+        self.assertEqual(redireccion.status_code, 302)
+        self.assertTrue(redireccion.location.endswith('#contacto'))
+        avisos.assert_called()
+        mensaje = avisos.call_args[0][0]
+        self.assertIn('teléfono', mensaje.lower())
+
+    def test_public_contact_sends_thank_you_to_visitor(self):
+        import routes.public as public_routes
+        from services.email_content import correo_acuse_contacto
+
+        asunto, texto, html_body = correo_acuse_contacto('Matias')
+        self.assertIn('Gracias por contactar', asunto)
+        self.assertIn('24 horas', texto)
+        self.assertIn('24 horas', html_body)
+
+        with app_module.app.test_request_context(
+            '/contacto',
+            method='POST',
+            data={
+                'nombre': 'Matias',
+                'email': 'persona@example.com',
+                'telefono': '8095551234',
+                'mensaje': 'Quiero informacion',
+            },
+        ):
+            with patch.object(public_routes, 'flash') as avisos, patch(
+                'services.platform_mail.plataforma_correo_configurado',
+                return_value=True,
+            ), patch(
+                'services.platform_mail.enviar_correo_plataforma',
+                return_value=(True, 'Correo enviado'),
+            ) as envio_soporte, patch(
+                'services.platform_mail.enviar_desde_soporte',
+                return_value=(True, 'Correo enviado'),
+            ) as envio_visitante:
+                redireccion = public_routes.enviar_contacto()
+
+        self.assertEqual(redireccion.status_code, 302)
+        self.assertTrue(redireccion.location.endswith('#contacto'))
+        envio_soporte.assert_called_once()
+        self.assertEqual(envio_soporte.call_args[0][0], 'soporte@clinicrd.com')
+        envio_visitante.assert_called_once()
+        self.assertEqual(envio_visitante.call_args[0][0], 'persona@example.com')
+        self.assertIn('Gracias por contactar', envio_visitante.call_args[0][1])
+        self.assertIn('24 horas', envio_visitante.call_args.kwargs.get('texto', ''))
+        avisos.assert_called()
+        self.assertIn('24 horas', avisos.call_args[0][0])
 
     def test_public_signup_is_seven_day_demo(self):
         source = (

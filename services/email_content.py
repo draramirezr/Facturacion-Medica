@@ -494,6 +494,31 @@ def correo_receta():
     )
 
 
+def correo_acuse_contacto(nombre):
+    """Confirmación al visitante: recibimos el mensaje y lo contactaremos en 24 horas."""
+    saludo = (nombre or '').strip() or 'Hola'
+    asunto = 'Gracias por contactar a ClinicRD'
+    texto = (
+        f'{saludo},\n\n'
+        'Gracias por contactarnos. Recibimos su mensaje.\n'
+        'Nuestro equipo se pondrá en contacto con usted en un plazo de 24 horas.\n\n'
+        f'Si necesita algo urgente, escríbanos a {_reply_soporte()}.\n\n'
+        f'— {PRODUCTO["nombre"]}\n'
+    )
+    parrafos = [
+        f'Hola {html.escape(saludo)},',
+        'Gracias por contactarnos. Recibimos su mensaje.',
+        'Nuestro equipo se pondrá en contacto con usted en un '
+        '<strong>plazo de 24 horas</strong>.',
+        'Si necesita algo urgente, responda a este correo o escríbanos a soporte.',
+    ]
+    return asunto, texto, _cuerpo_html(
+        'Gracias por contactarnos',
+        parrafos,
+        objetivo='Confirmación automática. No hace falta responder este mensaje.',
+    )
+
+
 def correo_aviso_correo_empresa(nombre_empresa, correo_nuevo):
     """Aviso al buzón que sigue vigente mientras el nuevo no se confirma."""
     empresa = nombre_empresa or 'la empresa'

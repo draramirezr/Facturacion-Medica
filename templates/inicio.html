@@ -455,7 +455,7 @@
                 <header class="section-head">
                     <span class="section-label">Estamos para ayudarte</span>
                     <h2>Contacto</h2>
-                    <p>Llama o déjanos un mensaje. Te respondemos al correo que indiques.</p>
+                    <p>Llama o déjanos un mensaje. Te enviamos un correo de confirmación y te contactamos en un plazo de 24 horas.</p>
                 </header>
                 {% with messages = get_flashed_messages(with_categories=true) %}
                 {% if messages %}
@@ -479,6 +479,13 @@
                         </label>
                         <label>Tu correo
                             <input type="email" name="email" maxlength="120" required autocomplete="email">
+                        </label>
+                        <label>Teléfono
+                            <input type="tel" id="contacto_telefono" name="telefono" required
+                                   inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10"
+                                   data-digits-only="10" autocomplete="tel" placeholder="8095551234"
+                                   title="Solo 10 números">
+                            <span class="field-hint">Solo números, 10 dígitos, sin espacios ni guiones</span>
                         </label>
                         <label>Mensaje
                             <textarea name="mensaje" rows="5" maxlength="2000" required placeholder="Cuéntanos en qué te podemos ayudar"></textarea>
@@ -525,6 +532,15 @@
                 };
                 input.addEventListener('input', soloLetras);
                 input.addEventListener('paste', () => requestAnimationFrame(soloLetras));
+            });
+            document.querySelectorAll('[data-digits-only]').forEach((input) => {
+                const maximo = Number(input.dataset.digitsOnly || 10);
+                const soloDigitos = () => {
+                    const limpio = (input.value || '').replace(/\D/g, '').slice(0, maximo);
+                    if (limpio !== input.value) input.value = limpio;
+                };
+                input.addEventListener('input', soloDigitos);
+                input.addEventListener('paste', () => requestAnimationFrame(soloDigitos));
             });
             const pricing = document.getElementById('pricingOptions');
             const periodButtons = document.querySelectorAll('[data-period]');
