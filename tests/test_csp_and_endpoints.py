@@ -167,6 +167,7 @@ class CSPAndEndpointTests(unittest.TestCase):
         for directive in script_directives:
             self.assertNotIn("'unsafe-inline'", directive)
         self.assertIn("script-src-attr 'none'", enforced_policy)
+        self.assertIn("img-src 'self' data: blob: https:", enforced_policy)
         style_directives = [
             directive.strip()
             for directive in enforced_policy.split(';')

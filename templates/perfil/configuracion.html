@@ -477,7 +477,7 @@
             Aquí solo sube el <strong>logo</strong> que aparecerá en recetas, licencias, constancias y facturas.
         </p>
         <ul class="logo-requisitos">
-            <li><i class="fas fa-file-image"></i><span><strong>Formato:</strong> PNG (recomendado), JPG/JPEG/JFIF o WEBP.</span></li>
+            <li><i class="fas fa-file-image"></i><span><strong>Formato:</strong> PNG (recomendado), JPG/JPEG/JFIF, WEBP, GIF o BMP.</span></li>
             <li><i class="fas fa-ruler-combined"></i><span><strong>Tamaño ideal:</strong> cuadrado de 600 × 600 px, u horizontal de 800 × 300 px. Mínimo 200 px de alto.</span></li>
             <li><i class="fas fa-feather"></i><span><strong>Peso:</strong> hasta 512 KB. Si su imagen pesa más, la reducimos automáticamente al elegirla.</span></li>
             <li><i class="fas fa-wand-magic-sparkles"></i><span><strong>Consejo:</strong> use el logo con <strong>fondo transparente</strong> (PNG) y sin bordes vacíos; se imprime más nítido.</span></li>
@@ -489,7 +489,7 @@
                     <input type="hidden" name="accion" value="papeleria">
                     <label class="form-label" for="logo_papeleria">Archivo de logo</label>
                     <input class="form-control mb-2" id="logo_papeleria" name="logo_papeleria" type="file"
-                           accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.jfif,.webp">
+                           accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,.png,.jpg,.jpeg,.jfif,.webp,.gif,.bmp">
                     <p class="logo-estado" id="logo_estado" role="status" hidden></p>
                     {% if papeleria.tiene_logo %}
                     <label class="form-check mb-3">
@@ -1125,7 +1125,9 @@
     const MAX_BYTES = 512 * 1024;
     const MAX_LADO = 1000;
     const MIN_ALTO = 200;
-    const TIPOS = ['image/png', 'image/jpeg', 'image/pjpeg', 'image/webp'];
+    const TIPOS = ['image/png', 'image/jpeg', 'image/pjpeg', 'image/jfif', 'image/webp', 'image/gif', 'image/bmp', 'image/x-ms-bmp'];
+    const EXTENSIONES = ['.png', '.jpg', '.jpeg', '.jfif', '.webp', '.gif', '.bmp'];
+    const TIPOS_SERVIDOR = ['image/png', 'image/jpeg', 'image/pjpeg', 'image/webp'];
     let urlActual = null;
 
     const kb = (bytes) => `${Math.round(bytes / 1024)} KB`;
@@ -1176,10 +1178,11 @@
         const archivo = input.files && input.files[0];
         if (!archivo) { avisar('', 'ok'); return; }
         if (quitar) quitar.checked = false;
-        if (!TIPOS.includes(archivo.type)) {
+        const extension = (archivo.name || '').toLowerCase().replace(/^.*(\.[^.]+)$/, '$1');
+        if (!TIPOS.includes(archivo.type) && !EXTENSIONES.includes(extension)) {
             input.value = '';
             mostrar(null);
-            avisar('Ese archivo no es una imagen válida. Use PNG, JPG/JFIF o WEBP.', 'error');
+            avisar('Ese archivo no es una imagen válida. Use PNG, JPG/JFIF, WEBP, GIF o BMP.', 'error');
             return;
         }
         let img;
@@ -1193,7 +1196,9 @@
         }
         let final = archivo;
         let nota = '';
-        if (archivo.size > MAX_BYTES || Math.max(img.naturalWidth, img.naturalHeight) > MAX_LADO * 2) {
+        const servidorLoAcepta = TIPOS_SERVIDOR.includes(archivo.type)
+            || ['.png', '.jpg', '.jpeg', '.jfif', '.webp'].includes(extension);
+        if (!servidorLoAcepta || archivo.size > MAX_BYTES || Math.max(img.naturalWidth, img.naturalHeight) > MAX_LADO * 2) {
             const reducido = await reducir(img, archivo.name);
             if (!reducido || typeof DataTransfer === 'undefined') {
                 input.value = '';

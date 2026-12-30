@@ -97,7 +97,7 @@ def set_security_headers(response):
         "https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
         "style-src-attr 'none'; "
         "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
-        "img-src 'self' data: https:; "
+        "img-src 'self' data: blob: https:; "
         "connect-src 'self' https://www.googletagmanager.com; "
         "object-src 'none'; base-uri 'self'; frame-ancestors 'self';"
     )
@@ -112,7 +112,7 @@ def set_security_headers(response):
         "https://cdnjs.cloudflare.com https://fonts.googleapis.com; "
         "style-src-attr 'none'; "
         "font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com; "
-        "img-src 'self' data: https:; "
+        "img-src 'self' data: blob: https:; "
         "connect-src 'self' https://www.googletagmanager.com; "
         "object-src 'none'; base-uri 'self'; frame-ancestors 'self'; "
         "report-uri /api/csp-report;"
