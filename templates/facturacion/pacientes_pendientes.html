@@ -18,6 +18,28 @@
         box-shadow: 0 4px 20px rgba(6, 182, 212, 0.15);
         overflow: hidden;
     }
+    .tabla-pendientes table {
+        width: 100%;
+        table-layout: fixed;
+    }
+    .tabla-pendientes .col-check { width: 44px; }
+    .tabla-pendientes .col-id { width: 58px; }
+    .tabla-pendientes .col-nombre { width: 20%; }
+    .tabla-pendientes .col-fecha { width: 150px; }
+    .tabla-pendientes td.col-fecha,
+    .tabla-pendientes th.col-fecha { white-space: nowrap; }
+    .tabla-pendientes .col-medico { width: 16%; }
+    .tabla-pendientes .col-ars { width: 15%; }
+    .tabla-pendientes .col-estado { width: 108px; }
+    .tabla-pendientes .col-acciones { width: 128px; }
+    @media (max-width: 1200px) {
+        .tabla-pendientes table { min-width: 980px; }
+    }
+    .tabla-pendientes .col-nombre,
+    .tabla-pendientes .col-medico,
+    .tabla-pendientes .col-ars {
+        overflow-wrap: anywhere;
+    }
     
     /* Contenedor con scroll */
     .table-scroll-wrapper {
@@ -52,11 +74,12 @@
         background-color: {{ tema.primary_dark }} !important;
         color: #FFFFFF !important;
         font-weight: 600;
-        padding: 1rem;
+        padding: 0.75rem 0.65rem;
         border: none;
         position: sticky;
         top: 0;
         z-index: 10;
+        vertical-align: middle;
     }
     
     .tabla-pendientes thead th {
@@ -67,9 +90,18 @@
     }
     
     .tabla-pendientes td {
-        padding: 1rem;
+        padding: 0.7rem 0.65rem;
         vertical-align: middle;
         border-bottom: 1px solid rgba(6, 182, 212, 0.1);
+    }
+    .tabla-pendientes .btn-accion-editar,
+    .tabla-pendientes form .btn-accion-editar {
+        width: 32px !important;
+        min-width: 32px !important;
+        max-width: 32px !important;
+        height: 32px !important;
+        min-height: 32px !important;
+        flex-basis: 32px !important;
     }
     
     .badge-pendiente {
@@ -310,13 +342,13 @@
                                aria-label="Seleccionar todas">
                     </th>
                     {% endif %}
-                    <th class="csp-u-012">ID</th>
-                    <th class="csp-u-014">Nombre</th>
-                    <th class="csp-u-015">Fecha de Consulta</th>
-                    <th class="csp-u-017">Médico</th>
-                    <th class="csp-u-015">ARS</th>
-                    <th class="text-center csp-u-016">Estado</th>
-                    <th class="text-center csp-u-013">Acciones</th>
+                    <th class="col-id">ID</th>
+                    <th class="col-nombre">Nombre</th>
+                    <th class="col-fecha">Fecha de consulta</th>
+                    <th class="col-medico">Médico</th>
+                    <th class="col-ars">ARS</th>
+                    <th class="text-center col-estado">Estado</th>
+                    <th class="text-center col-acciones">Acciones</th>
                 </tr>
             </thead>
             <tbody>
@@ -331,12 +363,12 @@
                                aria-label="Seleccionar {{ paciente['nombre_paciente'] }}">
                     </td>
                     {% endif %}
-                    <td><strong>{{ paciente['id'] }}</strong></td>
-                    <td>{{ paciente['nombre_paciente'] }}</td>
-                    <td>{{ paciente['fecha_servicio'] }}</td>
-                    <td><small>{{ paciente['medico_nombre'] }}</small></td>
-                    <td><small>{{ paciente.get('nombre_ars') or paciente.get('ars_nombre', 'N/A') }}</small></td>
-                    <td class="text-center">
+                    <td class="col-id"><strong>{{ paciente['id'] }}</strong></td>
+                    <td class="col-nombre">{{ paciente['nombre_paciente'] }}</td>
+                    <td class="col-fecha">{{ paciente['fecha_servicio'] }}</td>
+                    <td class="col-medico"><small>{{ paciente['medico_nombre'] }}</small></td>
+                    <td class="col-ars"><small>{{ paciente.get('nombre_ars') or paciente.get('ars_nombre', 'N/A') }}</small></td>
+                    <td class="text-center col-estado">
                         {% if (paciente['estado'] or '')|lower == 'facturado' %}
                         <span class="badge-facturado">
                             FACTURADO
@@ -347,8 +379,8 @@
                         </span>
                         {% endif %}
                     </td>
-                    <td class="text-center">
-                        <div class="d-flex justify-content-center gap-2 flex-nowrap">
+                    <td class="text-center col-acciones">
+                        <div class="d-flex justify-content-center gap-1 flex-nowrap">
                             <button type="button"
                                     class="btn btn-accion-editar"
                                     data-csp-click="abrirModalVer"
