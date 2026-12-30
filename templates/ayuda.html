@@ -119,7 +119,7 @@
                 <p>Haz esto una vez, antes de atender. Está en <strong>Administración</strong>.</p>
                 <ol>
                     <li>{{ enlace('catalogos.editar', 'facturacion_centros_medicos', 'Centros médicos', 'catalogos.crear') }}: sucursal o consultorio donde se atiende.</li>
-                    <li>{{ enlace('catalogos.editar', 'facturacion_medicos', 'Médicos', 'catalogos.crear') }}: profesionales y, si aplica, a qué centro pertenecen.</li>
+                    <li>{{ enlace('catalogos.editar', 'facturacion_medicos', 'Médicos', 'catalogos.crear') }}: profesionales y, si aplica, a qué centro pertenecen. En Independiente y Consultorio cada médico es un usuario y consume una licencia. En Centro de salud puede registrar médicos sin límite; solo si marca que usarán el sistema se crea el usuario y se consume la licencia.</li>
                     <li>{{ enlace('catalogos.editar', 'facturacion_ars', 'ARS', 'catalogos.crear') }} y {{ enlace('catalogos.editar', 'facturacion_codigo_ars', 'códigos ARS', 'catalogos.crear') }}: aseguradoras y coberturas.</li>
                     <li>{{ enlace('catalogos.editar', 'facturacion_servicios', 'Servicios', 'catalogos.crear') }}: lo que se cobra (consulta, procedimiento, etc.).</li>
                     <li>{{ enlace('catalogos.editar', 'facturacion_ncf', 'NCF', 'catalogos.crear') }}: secuencias fiscales. Sin NCF vigente no se puede emitir factura.</li>
@@ -222,7 +222,7 @@
             <article class="manual-card" id="equipo" data-manual-section>
                 <h2>12. Equipo y tu cuenta</h2>
                 <ol>
-                    <li>{{ enlace('usuarios.ver', 'admin_usuarios', 'Usuarios') }}: el administrador crea cuentas de su empresa y gasta una licencia por usuario activo.</li>
+                    <li>{{ enlace('usuarios.ver', 'admin_usuarios', 'Usuarios') }}: el administrador crea cuentas de su empresa y gasta una licencia por usuario activo. En Centro de salud, un médico sin usuario no gasta licencia.</li>
                     <li>{{ enlace('roles.ver', 'admin_roles', 'Roles y permisos') }}: define qué ve recepción, médico o facturación.</li>
                     <li>
                         {% if es_administrador %}

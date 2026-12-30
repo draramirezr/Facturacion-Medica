@@ -280,9 +280,12 @@ def obtener_historia_emergencia(
     medico_id_restringido=None,
 ):
     historia = execute_query(
-        'SELECT * FROM historias_emergencia '
-        'WHERE id = %s AND tenant_id = %s '
-        'AND (%s IS NULL OR medico_id=%s)',
+        'SELECT h.*, m.exequatur AS medico_exequatur '
+        'FROM historias_emergencia h '
+        'LEFT JOIN medicos m '
+        '  ON m.id=h.medico_id AND m.tenant_id=h.tenant_id '
+        'WHERE h.id = %s AND h.tenant_id = %s '
+        'AND (%s IS NULL OR h.medico_id=%s)',
         (
             historia_id, tenant_id,
             medico_id_restringido, medico_id_restringido,

@@ -6,7 +6,7 @@ from werkzeug.security import generate_password_hash
 
 from core.database import execute_query, execute_update
 from services.subscriptions import (
-    check_license_available,
+    check_cupo_usuario,
     sincronizar_licencias_usadas,
 )
 
@@ -65,7 +65,7 @@ def crear_usuario_para_medico(tenant_id, medico_id, nombre, email):
         raise ValueError('Este médico ya tiene un usuario vinculado.')
     if email_usuario_ocupado(email):
         raise ValueError('Ya existe un usuario con ese correo.')
-    licencia_ok, _, mensaje = check_license_available(tenant_id)
+    licencia_ok, mensaje = check_cupo_usuario(tenant_id)
     if not licencia_ok:
         raise ValueError(mensaje)
     rol = _rol_medico(tenant_id)
@@ -149,7 +149,7 @@ def reactivar_usuario_de_medico(tenant_id, medico_id, nombre, email):
     if usuario.get('activo'):
         actualizar_usuario_de_medico(tenant_id, medico_id, nombre, email)
         return usuario['id'], None
-    licencia_ok, _, mensaje = check_license_available(tenant_id)
+    licencia_ok, mensaje = check_cupo_usuario(tenant_id)
     if not licencia_ok:
         raise ValueError(mensaje)
     actualizar_usuario_de_medico(tenant_id, medico_id, nombre, email)

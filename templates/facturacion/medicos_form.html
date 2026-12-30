@@ -218,13 +218,35 @@
                            maxlength="50">
                     <small class="text-muted">
                         <i class="fas fa-info-circle me-1"></i>
-                        {% if medico %}
+                        {% if medicos_sin_usuario %}
+                        Si el médico usará el sistema, este correo será su acceso y se enviará un enlace para activar la cuenta.
+                        {% elif medico %}
                         Se enviará automáticamente el PDF de pacientes pendientes a este correo
                         {% else %}
                         Este correo será el acceso del médico. Se creará su usuario y se enviará un enlace para activar la cuenta.
                         {% endif %}
                     </small>
                 </div>
+
+                {% if medicos_sin_usuario %}
+                <div class="mb-4">
+                    <div class="form-check fi-medicos-form-inline-2">
+                        <input class="form-check-input fi-medicos-form-inline-3"
+                               type="checkbox"
+                               id="usa_sistema"
+                               name="usa_sistema"
+                               value="1"
+                               {% if medico_usa_sistema %}checked{% endif %}>
+                        <label class="form-check-label fi-medicos-form-inline-4" for="usa_sistema">
+                            <i class="fas fa-laptop-medical me-2"></i>Este médico utilizará el sistema
+                        </label>
+                        <small class="d-block text-muted mt-2 fi-medicos-form-inline-5">
+                            <i class="fas fa-info-circle me-1"></i>
+                            Si lo marca, se crea su usuario y consume una licencia. Si no lo marca, el médico queda solo en el catálogo y no consume licencia.
+                        </small>
+                    </div>
+                </div>
+                {% endif %}
 
                 <div class="mb-4">
                     <div class="form-check fi-medicos-form-inline-2">

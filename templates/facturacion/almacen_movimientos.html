@@ -9,9 +9,17 @@
     .alm-hero p { color: var(--ars-shell-muted, #64748b); }
     .alm-hero h1 { color: var(--primary-color, #0891b2) !important; font-weight: 800; }
     .alm-hero .btn-outline-danger { border: 1px solid #dc2626 !important; background: var(--ars-shell-surface, #fff); }
-    .alm-filtrar { min-width: 0 !important; white-space: nowrap; padding-left: 1.4rem; padding-right: 1.4rem; }
+    .alm-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+    .alm-campo { flex: 0 1 160px; min-width: 140px; }
+    .alm-buscar { flex: 1 1 280px; min-width: 220px; }
+    .alm-filtros .form-label { margin-bottom: .3rem; font-size: .78rem; color: var(--ars-shell-muted, #64748b); }
+    .alm-filtros button[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-eliminar):not(.btn-accion-editar):not(.btn-accion-ver) {
+        flex: 0 0 auto; white-space: nowrap; min-width: 0 !important; width: auto !important;
+        min-height: 42px !important; height: 42px !important; padding: 0 1.1rem !important;
+        margin: 0 !important; font-size: .9rem !important;
+    }
     .alm-filters, .alm-table { background: var(--ars-shell-surface, #fff); border: 1px solid var(--ars-shell-border, #e2e8f0); border-radius: 15px; padding: 1.1rem; margin-bottom: 1.25rem; color: var(--ars-shell-text, #0f172a); }
-    .alm-table { padding: 0; overflow: hidden; }
+    .alm-table { padding: 0; overflow: auto; }
     .alm-table th { background: var(--primary-dark) !important; color: white !important; padding: .85rem; border: 0; white-space: nowrap; }
     .alm-table td { padding: .7rem .85rem; vertical-align: middle; }
     .alm-table td.num, .alm-table th.num { text-align: right; white-space: nowrap; }
@@ -39,12 +47,12 @@
     </div>
 
     <form class="alm-filters" method="GET">
-        <div class="row g-3 align-items-end">
-            <div class="col-12 col-lg"><label class="form-label" for="articulo_id">Artículo</label><select class="form-select" id="articulo_id" name="articulo_id"><option value="">Todos</option>{% for item in articulos %}<option value="{{ item['id'] }}" {% if filtros.get('articulo_id','')|string == item['id']|string %}selected{% endif %}>{{ item['codigo'] }} · {{ item['descripcion'] }}{% if not item['activo'] %} (desactivado){% endif %}</option>{% endfor %}</select></div>
-            <div class="col-6 col-lg-2"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo"><option value="">Todos</option>{% for valor, etiqueta in etiquetas_movimiento.items() %}<option value="{{ valor }}" {% if filtros.get('tipo') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
-            <div class="col-6 col-lg-2"><label class="form-label" for="desde">Desde</label><input class="form-control" type="date" id="desde" name="desde" value="{{ desde }}"></div>
-            <div class="col-6 col-lg-2"><label class="form-label" for="hasta">Hasta</label><input class="form-control" type="date" id="hasta" name="hasta" value="{{ hasta }}"></div>
-            <div class="col-12 col-lg-auto"><button class="btn btn-primary alm-filtrar w-100" type="submit"><i class="fas fa-filter me-1"></i>Filtrar</button></div>
+        <div class="alm-filtros">
+            <div class="alm-buscar"><label class="form-label" for="articulo_id">Artículo</label><select class="form-select" id="articulo_id" name="articulo_id"><option value="">Todos</option>{% for item in articulos %}<option value="{{ item['id'] }}" {% if filtros.get('articulo_id','')|string == item['id']|string %}selected{% endif %}>{{ item['codigo'] }} · {{ item['descripcion'] }}{% if not item['activo'] %} (desactivado){% endif %}</option>{% endfor %}</select></div>
+            <div class="alm-campo"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo"><option value="">Todos</option>{% for valor, etiqueta in etiquetas_movimiento.items() %}<option value="{{ valor }}" {% if filtros.get('tipo') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
+            <div class="alm-campo"><label class="form-label" for="desde">Desde</label><input class="form-control" type="date" id="desde" name="desde" value="{{ desde }}"></div>
+            <div class="alm-campo"><label class="form-label" for="hasta">Hasta</label><input class="form-control" type="date" id="hasta" name="hasta" value="{{ hasta }}"></div>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Filtrar</button>
         </div>
         {% if articulo %}
         <div class="alm-actual mt-3 d-flex flex-wrap gap-3 align-items-center">

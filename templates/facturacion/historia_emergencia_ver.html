@@ -186,6 +186,9 @@
         <div class="history-signature">
             <strong>{{ historia['medico_nombre'] }}</strong><br>
             Firma del médico
+            {% if historia.get('medico_exequatur') %}
+            <br>Exequátur {{ historia['medico_exequatur'] }}
+            {% endif %}
         </div>
         {% include 'partials/_documento_pie.html' %}
     </article>

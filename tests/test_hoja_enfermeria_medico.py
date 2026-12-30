@@ -10,8 +10,8 @@ import routes.nursing as nursing
 FORM = {
     'paciente_id': '5', 'fecha_servicio': '2026-11-24', 'hora_servicio': '10:30',
     'responsable': 'María', 'telefono_responsable': '8095551234',
-    'firma_responsable': 'María', 'detalle[]': 'Suero', 'fecha_linea[]': '2026-11-24',
-    'hora_linea[]': '10:30', 'cantidad[]': '1', 'dosis_via[]': 'IV',
+    'firma_responsable': 'María', 'detalle[]': 'Suero',
+    'cantidad[]': '1', 'dosis_via[]': 'IV',
 }
 
 
@@ -50,6 +50,18 @@ class HojaEnfermeriaMedicoTests(unittest.TestCase):
         sql, params = update.call_args.args
         self.assertIn('nombre_medico', sql)
         self.assertEqual(params[-2:], (7, 'Dra. Ruiz'))
+
+    def test_guarda_suministro_sin_fecha_ni_hora_de_linea(self):
+        update = self._guardar(dict(FORM, medico_id='7'))
+        _sql, params = update.call_args.args
+        suministros = next(
+            valor for valor in params
+            if isinstance(valor, str) and '"detalle"' in valor
+        )
+        self.assertIn('"cantidad": "1"', suministros)
+        self.assertIn('"detalle": "Suero"', suministros)
+        self.assertIn('"fecha": "2026-11-24"', suministros)
+        self.assertIn('"hora": "10:30"', suministros)
 
 
 if __name__ == '__main__':

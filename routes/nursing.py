@@ -194,8 +194,6 @@ def facturacion_hojas_enfermeria_nueva():
                 ))
 
         detalles = request.form.getlist('detalle[]')
-        fechas = request.form.getlist('fecha_linea[]')
-        horas = request.form.getlist('hora_linea[]')
         cantidades = request.form.getlist('cantidad[]')
         dosis_vias = request.form.getlist('dosis_via[]')
         suministros = []
@@ -203,20 +201,9 @@ def facturacion_hojas_enfermeria_nueva():
             detalle = sanitize_input(detalle_raw, 500)
             if not detalle:
                 continue
-            fecha_linea = fechas[indice] if indice < len(fechas) else fecha_servicio
-            hora_linea = horas[indice] if indice < len(horas) else hora_servicio
-            try:
-                datetime.strptime(fecha_linea, '%Y-%m-%d')
-                datetime.strptime(hora_linea, '%H:%M')
-            except ValueError:
-                flash('Revise las fechas y horas de los suministros', 'error')
-                return redirect(url_for(
-                    'facturacion_hojas_enfermeria_nueva',
-                    paciente_id=paciente_id
-                ))
             suministros.append({
-                'fecha': fecha_linea,
-                'hora': hora_linea,
+                'fecha': fecha_servicio,
+                'hora': hora_servicio,
                 'detalle': detalle,
                 'cantidad': sanitize_input(
                     cantidades[indice] if indice < len(cantidades) else '', 100

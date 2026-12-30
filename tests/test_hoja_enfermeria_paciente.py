@@ -48,6 +48,15 @@ class HojaEnfermeriaPacienteTests(unittest.TestCase):
         self.assertIn("document.getElementById('direccion').value = textoPaciente(patient.dataset.direccion)", fuente)
         self.assertIn('aplicarArs(patient.dataset.arsId, patient.dataset.arsNombre)', fuente)
 
+    def test_suministros_empiezan_por_cantidad_sin_fecha_ni_hora(self):
+        fuente = (
+            ROOT / 'templates/facturacion/hoja_enfermeria_form.html'
+        ).read_text(encoding='utf-8')
+        self.assertNotIn('fecha_linea[]', fuente)
+        self.assertNotIn('hora_linea[]', fuente)
+        self.assertLess(fuente.find('name="cantidad[]"'), fuente.find('name="detalle[]"'))
+        self.assertIn('<th>Cantidad</th><th>Detalle</th>', fuente)
+
 
 if __name__ == '__main__':
     unittest.main()

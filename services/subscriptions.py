@@ -36,12 +36,27 @@ def contar_usuarios_activos(tenant_id):
     return int((fila or {}).get('total') or 0)
 
 
+def centro_permite_medicos_sin_usuario(tenant_id):
+    """En centro de salud el médico puede existir sin usuario y sin licencia."""
+    fila = execute_query(
+        """
+        SELECT plan, tipo_empresa
+        FROM empresas WHERE id=%s
+        """,
+        (tenant_id,),
+    ) or {}
+    plan = (fila.get('plan') or '').strip().lower()
+    tipo = (fila.get('tipo_empresa') or '').strip().lower()
+    return plan == 'empresarial' or tipo == 'centro_salud'
+
+
 def licencias_ocupadas(tenant_id):
-    """Una licencia cubre un médico y su usuario. El cupo sigue al mayor conteo real."""
-    return max(
-        contar_medicos_licencia(tenant_id),
-        contar_usuarios_activos(tenant_id),
-    )
+    """Consultorio e independiente: el cupo sigue al mayor entre médicos y usuarios.
+    Centro de salud: solo cuentan los usuarios activos."""
+    usuarios = contar_usuarios_activos(tenant_id)
+    if centro_permite_medicos_sin_usuario(tenant_id):
+        return usuarios
+    return max(contar_medicos_licencia(tenant_id), usuarios)
 
 
 def sincronizar_licencias_usadas(tenant_id):
@@ -65,10 +80,28 @@ def _empresa_licencias(tenant_id):
     )
 
 
+def check_cupo_usuario(tenant_id):
+    """Un usuario activo consume una licencia. Retorna (ok, mensaje)."""
+    empresa = _empresa_licencias(tenant_id)
+    if not empresa:
+        return False, 'Empresa no encontrada o inactiva'
+    totales = int(empresa['licencias_totales'] or 0)
+    if totales <= 0:
+        return False, 'La empresa no tiene licencias configuradas'
+    usuarios = contar_usuarios_activos(tenant_id)
+    if usuarios >= totales:
+        return (
+            False,
+            f'No hay licencias disponibles ({usuarios}/{totales} en uso)',
+        )
+    return True, f'{totales - usuarios} licencias disponibles'
+
+
 def check_medico_catalog_limit(tenant_id):
     """
-    Cada licencia de la empresa permite un médico operativo en catálogo.
-    Crear el médico también crea su usuario, así que ambos cupos deben caber.
+    Consultorio e independiente: cada médico es un usuario y consume una licencia.
+    Centro de salud: el catálogo de médicos no tiene tope; la licencia se exige
+    solo cuando el médico usará el sistema.
     Retorna (ok, usados, totales, mensaje).
     """
     empresa = _empresa_licencias(tenant_id)
@@ -77,6 +110,14 @@ def check_medico_catalog_limit(tenant_id):
     totales = int(empresa['licencias_totales'] or 0)
     if totales <= 0:
         return False, 0, 0, 'La empresa no tiene licencias configuradas'
+    if centro_permite_medicos_sin_usuario(tenant_id):
+        usuarios = sincronizar_licencias_usadas(tenant_id)
+        return (
+            True,
+            usuarios,
+            totales,
+            'Puede registrar médicos sin límite. Solo quienes usen el sistema consumen una licencia.',
+        )
     usados = contar_medicos_licencia(tenant_id)
     usuarios = contar_usuarios_activos(tenant_id)
     sincronizar_licencias_usadas(tenant_id)

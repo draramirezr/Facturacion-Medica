@@ -133,7 +133,7 @@
                     <i class="fas fa-user-md me-2"></i>
                     {{ 'Médicos del centro' if es_centro_salud else 'Médico del consultorio' }}
                 </h1>
-                <p class="text-muted mb-0">{{ 'Médicos que atienden en el centro; las facturas a ARS salen a nombre del centro.' if es_centro_salud else 'Datos del médico que emite las facturas a ARS (cédula, exequátur, especialidad).' }}</p>
+                <p class="text-muted mb-0">{% if medicos_sin_usuario %}Puede registrar los médicos que necesite. Solo quienes usen el sistema consumen una licencia.{% elif es_centro_salud %}Médicos que atienden en el centro; las facturas a ARS salen a nombre del centro.{% else %}Datos del médico que emite las facturas a ARS (cédula, exequátur, especialidad).{% endif %}</p>
             </div>
             <div class="d-flex gap-2">
                 {% if puede_crear_medico %}
@@ -162,6 +162,11 @@
         Has usado todas las licencias de médicos ({{ medicos_usados }}/{{ medicos_cupo }}).
         Cada médico consume una licencia. Para registrar otro, amplía el plan o contacta a soporte.
         {% endif %}
+    </div>
+    {% elif medicos_sin_usuario %}
+    <div class="alert alert-info">
+        <i class="fas fa-id-card me-2"></i>
+        Licencias en uso: {{ medicos_usados }}/{{ medicos_cupo }}. Los médicos que no usan el sistema no ocupan licencia.
     </div>
     {% endif %}
 

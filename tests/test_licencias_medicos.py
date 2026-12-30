@@ -1,4 +1,4 @@
-"""Cada médico consume una licencia y al crearlo nace su usuario."""
+"""Consultorio: cada médico es un usuario y una licencia. Centro: solo el usuario."""
 
 import unittest
 from unittest.mock import patch
@@ -55,6 +55,48 @@ class LicenciasMedicosTests(unittest.TestCase):
         raiz = Path(__file__).resolve().parents[1]
         fuente = (raiz / 'routes/catalogs.py').read_text(encoding='utf-8')
         self.assertIn('crear_usuario_para_medico', fuente)
+        self.assertIn('usa_sistema', fuente)
         servicio = (raiz / 'services/medico_usuarios.py').read_text(encoding='utf-8')
         self.assertIn('INSERT INTO usuarios', servicio)
         self.assertIn('asignar_rol_y_medico', servicio)
+        formulario = (raiz / 'templates/facturacion/medicos_form.html').read_text(encoding='utf-8')
+        self.assertIn('Este médico utilizará el sistema', formulario)
+        self.assertIn('name="usa_sistema"', formulario)
+
+    def test_centro_puede_tener_mas_medicos_que_licencias(self):
+        def fake_query(sql, params=None, fetch='one'):
+            if 'plan, tipo_empresa' in sql:
+                return {'plan': 'empresarial', 'tipo_empresa': 'centro_salud'}
+            if 'FROM empresas' in sql:
+                return {'licencias_totales': 3}
+            if 'FROM medicos' in sql:
+                return {'total': 14}
+            if 'FROM usuarios' in sql:
+                return {'total': 3}
+            return None
+
+        with patch.object(subscriptions, 'execute_query', side_effect=fake_query), \
+                patch.object(subscriptions, 'execute_update', return_value=1):
+            ok, usados, cupo, mensaje = subscriptions.check_medico_catalog_limit(1)
+            ocupadas = subscriptions.licencias_ocupadas(1)
+        self.assertTrue(ok)
+        self.assertEqual((usados, cupo, ocupadas), (3, 3, 3))
+        self.assertIn('sin límite', mensaje)
+
+    def test_consultorio_sigue_limitando_medicos_por_licencia(self):
+        def fake_query(sql, params=None, fetch='one'):
+            if 'plan, tipo_empresa' in sql:
+                return {'plan': 'profesional', 'tipo_empresa': 'medico'}
+            if 'FROM empresas' in sql:
+                return {'licencias_totales': 3}
+            if 'FROM medicos' in sql:
+                return {'total': 3}
+            if 'FROM usuarios' in sql:
+                return {'total': 3}
+            return None
+
+        with patch.object(subscriptions, 'execute_query', side_effect=fake_query), \
+                patch.object(subscriptions, 'execute_update', return_value=1):
+            ok, usados, cupo, _mensaje = subscriptions.check_medico_catalog_limit(1)
+        self.assertFalse(ok)
+        self.assertEqual((usados, cupo), (3, 3))

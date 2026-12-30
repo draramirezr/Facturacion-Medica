@@ -24,6 +24,7 @@ from services.medico_usuarios import (
     usuario_de_medico,
 )
 from services.subscriptions import (
+    centro_permite_medicos_sin_usuario,
     check_medico_catalog_limit,
     get_empresa_info,
     sincronizar_licencias_usadas,
@@ -297,6 +298,7 @@ def facturacion_medicos():
     ok_medico, medicos_usados, medicos_cupo, _msg_medico = check_medico_catalog_limit(
         tenant_id
     )
+    medicos_sin_usuario = centro_permite_medicos_sin_usuario(tenant_id)
 
     return render_template(
         'facturacion/medicos.html',
@@ -305,6 +307,7 @@ def facturacion_medicos():
         puede_crear_medico=ok_medico,
         medicos_usados=medicos_usados,
         medicos_cupo=medicos_cupo,
+        medicos_sin_usuario=medicos_sin_usuario,
     )
 
 @login_required
@@ -313,6 +316,7 @@ def facturacion_medicos():
 def facturacion_medicos_nuevo():
     """Crear nuevo médico"""
     tenant_id = get_current_tenant_id()
+    medicos_sin_usuario = centro_permite_medicos_sin_usuario(tenant_id)
     ok_medico, _, _, msg_medico = check_medico_catalog_limit(tenant_id)
     if not ok_medico:
         if request.method == 'POST':
@@ -329,6 +333,7 @@ def facturacion_medicos_nuevo():
         email = request.form.get('email', '').strip().lower()
         cedula = sanitize_input(request.form.get('cedula', ''), 20)
         factura = 1 if request.form.get('factura') == '1' else 0
+        usa_sistema = (not medicos_sin_usuario) or request.form.get('usa_sistema') == '1'
         
         if not all([nombre, exequatur, especialidad, telefono, email, cedula]):
             flash('Todos los campos del médico son obligatorios', 'error')
@@ -361,7 +366,7 @@ def facturacion_medicos_nuevo():
         if repetido:
             flash(repetido, 'error')
             return redirect(url_for('facturacion_medicos_nuevo'))
-        if email_usuario_ocupado(email):
+        if usa_sistema and email_usuario_ocupado(email):
             flash('Ya existe un usuario con ese correo. Usa otro correo para el médico.', 'error')
             return redirect(url_for('facturacion_medicos_nuevo'))
         medico_id = execute_update('''
@@ -371,6 +376,13 @@ def facturacion_medicos_nuevo():
         if not medico_id:
             flash('No se pudo registrar el médico. Intente de nuevo.', 'error')
             return redirect(url_for('facturacion_medicos_nuevo'))
+        if not usa_sistema:
+            sincronizar_licencias_usadas(tenant_id)
+            flash(
+                f'Médico {nombre} creado. No usará el sistema, así que no consume licencia.',
+                'success',
+            )
+            return redirect(url_for('facturacion_medicos'))
         try:
             _, token = crear_usuario_para_medico(
                 tenant_id, medico_id, nombre, email,
@@ -410,7 +422,9 @@ def facturacion_medicos_nuevo():
     return render_template(
         'facturacion/medicos_form.html',
         medico=None,
-        especialidades=ESPECIALIDADES_MEDICAS
+        especialidades=ESPECIALIDADES_MEDICAS,
+        medicos_sin_usuario=medicos_sin_usuario,
+        medico_usa_sistema=not medicos_sin_usuario,
     )
 
 @login_required
@@ -434,6 +448,8 @@ def facturacion_medicos_editar(medico_id):
         cedula = sanitize_input(request.form.get('cedula', ''), 20)
         activo = 1 if request.form.get('activo') == '1' else 0
         factura = 1 if request.form.get('factura') == '1' else 0
+        medicos_sin_usuario = centro_permite_medicos_sin_usuario(tenant_id)
+        usa_sistema = (not medicos_sin_usuario) or request.form.get('usa_sistema') == '1'
         
         if not all([nombre, exequatur, especialidad, telefono, email, cedula]):
             flash('Todos los campos del médico son obligatorios', 'error')
@@ -466,13 +482,13 @@ def facturacion_medicos_editar(medico_id):
             flash(repetido, 'error')
             return redirect(url_for('facturacion_medicos_editar', medico_id=medico_id))
         vinculado = usuario_de_medico(tenant_id, medico_id)
-        if email_usuario_ocupado(
+        if usa_sistema and email_usuario_ocupado(
             email,
             excluir_usuario_id=(vinculado or {}).get('id'),
         ):
             flash('Ya existe un usuario con ese correo. Usa otro correo para el médico.', 'error')
             return redirect(url_for('facturacion_medicos_editar', medico_id=medico_id))
-        if activo and not medico.get('activo'):
+        if activo and not medico.get('activo') and not medicos_sin_usuario:
             ok_medico, _, _, msg_medico = check_medico_catalog_limit(tenant_id)
             if not ok_medico:
                 flash(msg_medico, 'error')
@@ -485,26 +501,31 @@ def facturacion_medicos_editar(medico_id):
         aviso_usuario = None
         token = None
         try:
-            if activo:
-                if medico.get('activo'):
-                    if vinculado:
-                        actualizar_usuario_de_medico(
-                            tenant_id, medico_id, nombre, email,
-                        )
-                    else:
-                        _, token = crear_usuario_para_medico(
-                            tenant_id, medico_id, nombre, email,
-                        )
+            if activo and usa_sistema:
+                if medico.get('activo') and vinculado and vinculado.get('activo'):
+                    actualizar_usuario_de_medico(
+                        tenant_id, medico_id, nombre, email,
+                    )
+                elif medico.get('activo'):
+                    _, token = reactivar_usuario_de_medico(
+                        tenant_id, medico_id, nombre, email,
+                    )
                 else:
                     _, token = reactivar_usuario_de_medico(
                         tenant_id, medico_id, nombre, email,
                     )
-            elif medico.get('activo'):
-                desactivar_usuario_de_medico(tenant_id, medico_id)
-            else:
-                actualizar_usuario_de_medico(
-                    tenant_id, medico_id, nombre, email,
-                )
+            elif vinculado:
+                if vinculado.get('activo'):
+                    desactivar_usuario_de_medico(tenant_id, medico_id)
+                    vigente = usuario_de_medico(tenant_id, medico_id)
+                    if vigente and vigente.get('activo') and not usa_sistema:
+                        aviso_usuario = (
+                            'Este usuario administra la empresa, así que sigue activo.'
+                        )
+                else:
+                    actualizar_usuario_de_medico(
+                        tenant_id, medico_id, nombre, email,
+                    )
         except ValueError as error:
             aviso_usuario = str(error)
         sincronizar_licencias_usadas(tenant_id)
@@ -541,10 +562,14 @@ def facturacion_medicos_editar(medico_id):
             flash(f'Médico {nombre} actualizado exitosamente', 'success')
         return redirect(url_for('facturacion_medicos'))
     
+    vinculado = usuario_de_medico(tenant_id, medico_id)
+    medicos_sin_usuario = centro_permite_medicos_sin_usuario(tenant_id)
     return render_template(
         'facturacion/medicos_form.html',
         medico=medico,
-        especialidades=ESPECIALIDADES_MEDICAS
+        especialidades=ESPECIALIDADES_MEDICAS,
+        medicos_sin_usuario=medicos_sin_usuario,
+        medico_usa_sistema=bool(vinculado and vinculado.get('activo')),
     )
 
 @login_required

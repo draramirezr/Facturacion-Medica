@@ -9,18 +9,55 @@
     .alm-hero p { color: var(--ars-shell-muted, #64748b); }
     .alm-hero h1 { color: var(--primary-color, #0891b2) !important; font-weight: 800; }
     .alm-hero .btn-outline-danger { border: 1px solid #dc2626 !important; background: var(--ars-shell-surface, #fff); }
-    .alm-filtrar { min-width: 0 !important; white-space: nowrap; padding-left: 1.4rem; padding-right: 1.4rem; }
+    .alm-page { max-width: 1440px; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; }
     .alm-kpis .alm-kpi { background: var(--ars-shell-surface, #fff); border: 1px solid var(--ars-shell-border, #e2e8f0); border-radius: 14px; padding: .9rem 1.1rem; color: var(--ars-shell-text, #0f172a); }
     .alm-kpi .alm-kpi-label { font-size: .78rem; color: var(--ars-shell-muted, #64748b); text-transform: uppercase; letter-spacing: .03em; font-weight: 700; }
     .alm-kpi .alm-kpi-valor { font-size: 1.45rem; font-weight: 800; }
     .alm-kpi.alm-kpi-alerta .alm-kpi-valor { color: #dc2626; }
     .alm-filters, .alm-table { background: var(--ars-shell-surface, #fff); border: 1px solid var(--ars-shell-border, #e2e8f0); border-radius: 15px; padding: 1.1rem; margin-bottom: 1.25rem; color: var(--ars-shell-text, #0f172a); }
-    .alm-table { padding: 0; overflow: hidden; }
-    .alm-table th { background: var(--primary-dark) !important; color: white !important; padding: .85rem; border: 0; white-space: nowrap; }
-    .alm-table td { padding: .75rem .85rem; vertical-align: middle; }
+    .alm-filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; }
+    .alm-campo { flex: 0 1 138px; min-width: 118px; }
+    .alm-buscar { flex: 1 1 240px; min-width: 220px; }
+    @media (min-width: 1200px) {
+        .alm-filtros { flex-wrap: nowrap; }
+    }
+    .alm-filtros .form-label { margin-bottom: .3rem; font-size: .78rem; color: var(--ars-shell-muted, #64748b); }
+    .alm-filtros button[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-eliminar):not(.btn-accion-editar):not(.btn-accion-ver) {
+        flex: 0 0 auto; white-space: nowrap; min-width: 0 !important; width: auto !important;
+        min-height: 42px !important; height: 42px !important; padding: 0 1.1rem !important;
+        margin: 0 !important; font-size: .9rem !important;
+    }
+    @media (max-width: 720px) {
+        .alm-campo, .alm-buscar { flex: 1 1 100%; min-width: 0; }
+        .alm-filtros button[type="submit"]:not(.btn-sm):not(.btn-xs):not(.btn-accion-icono):not(.btn-accion-eliminar):not(.btn-accion-editar):not(.btn-accion-ver) { width: 100% !important; }
+    }
+    .alm-table { padding: 0; overflow-x: auto; }
+    .alm-table table { width: 100%; table-layout: fixed; }
+    .alm-table th { background: var(--primary-dark) !important; color: white !important; padding: .75rem .65rem; border: 0; white-space: nowrap; }
+    .alm-table td { padding: .7rem .65rem; vertical-align: middle; }
     .alm-table td.num, .alm-table th.num { text-align: right; white-space: nowrap; }
-    .alm-codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; }
-    .alm-chip { display: inline-block; padding: .22rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; border: 1px solid var(--ars-shell-border, #e2e8f0); background: var(--ars-shell-surface-alt, #f8fafc); }
+    .alm-table th:nth-child(1), .alm-table td:nth-child(1) { width: 8%; }
+    .alm-table th:nth-child(2), .alm-table td:nth-child(2) { width: 22%; }
+    .alm-table th:nth-child(3), .alm-table td:nth-child(3) { width: 12%; }
+    .alm-table th:nth-child(4), .alm-table td:nth-child(4) { width: 11%; }
+    .alm-table th:nth-child(5), .alm-table td:nth-child(5) { width: 11%; }
+    .alm-table th:nth-child(6), .alm-table td:nth-child(6) { width: 8%; }
+    .alm-table th:nth-child(7), .alm-table td:nth-child(7) { width: 10%; }
+    .alm-table th:nth-child(8), .alm-table td:nth-child(8) { width: 18%; }
+    .alm-table .btn-accion-editar,
+    .alm-table form .btn-accion-editar {
+        width: 32px !important; min-width: 32px !important; max-width: 32px !important;
+        height: 32px !important; min-height: 32px !important; flex-basis: 32px !important;
+    }
+    .alm-table td form:has(.btn-accion-editar) { width: 32px !important; }
+    .alm-codigo { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; white-space: nowrap; }
+    .alm-producto, .alm-grupo, .alm-presentacion { overflow-wrap: anywhere; line-height: 1.35; }
+    .alm-acciones { white-space: nowrap; }
+    .alm-acciones .d-flex { justify-content: flex-end; flex-wrap: nowrap; }
+    @media (max-width: 1280px) {
+        .alm-table table { min-width: 1080px; }
+    }
+    .alm-chip { display: inline-block; padding: .22rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; border: 1px solid var(--ars-shell-border, #e2e8f0); background: var(--ars-shell-surface-alt, #f8fafc); white-space: nowrap; }
     .alm-chip.alm-med { color: #0369a1; border-color: #0369a140; background: #0369a112; }
     .alm-chip.alm-mat { color: #7c3aed; border-color: #7c3aed40; background: #7c3aed12; }
     .alm-chip.alm-off { color: var(--ars-shell-muted, #64748b); }
@@ -28,7 +65,7 @@
     .alm-inactivo td { opacity: .62; }
 </style>
 
-<div class="container py-4">
+<div class="alm-page">
     <div class="alm-hero d-flex justify-content-between align-items-center flex-wrap gap-3">
         <div>
             <h1 class="h3 mb-1"><i class="fas fa-boxes-stacked me-2"></i>Almacén</h1>
@@ -53,31 +90,31 @@
     </div>
 
     <form class="alm-filters" method="GET">
-        <div class="row g-3 align-items-end">
-            <div class="col-12 col-lg"><label class="form-label" for="buscar">Buscar</label><input class="form-control" id="buscar" name="buscar" value="{{ filtros.get('buscar','') }}" placeholder="Código, producto, grupo o presentación"></div>
-            <div class="col-6 col-lg-2"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo"><option value="">Todos</option>{% for valor, etiqueta in etiquetas_tipo.items() %}<option value="{{ valor }}" {% if filtros.get('tipo') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
-            <div class="col-6 col-lg-2"><label class="form-label" for="estado">Estado</label><select class="form-select" id="estado" name="estado">{% for valor, etiqueta in [('activos','Activos'),('inactivos','Desactivados'),('todos','Todos')] %}<option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
-            <div class="col-6 col-lg-2"><label class="form-label" for="existencia">Existencia</label><select class="form-select" id="existencia" name="existencia">{% for valor, etiqueta in [('','Todas'),('con','Con existencia'),('sin','Sin existencia')] %}<option value="{{ valor }}" {% if filtros.get('existencia','') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
-            <div class="col-6 col-lg-2"><label class="form-label" for="orden">Ordenar</label><select class="form-select" id="orden" name="orden">{% for valor, etiqueta in [('descripcion','Producto'),('codigo','Código'),('existencia_asc','Menor existencia'),('existencia_desc','Mayor existencia')] %}<option value="{{ valor }}" {% if filtros.get('orden','descripcion') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
-            <div class="col-12 col-lg-auto"><button class="btn btn-primary alm-filtrar w-100" type="submit"><i class="fas fa-filter me-1"></i>Filtrar</button></div>
+        <div class="alm-filtros">
+            <div class="alm-buscar"><label class="form-label" for="buscar">Buscar</label><input class="form-control" id="buscar" name="buscar" value="{{ filtros.get('buscar','') }}" placeholder="Código, producto o grupo"></div>
+            <div class="alm-campo"><label class="form-label" for="tipo">Tipo</label><select class="form-select" id="tipo" name="tipo"><option value="">Todos</option>{% for valor, etiqueta in etiquetas_tipo.items() %}<option value="{{ valor }}" {% if filtros.get('tipo') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
+            <div class="alm-campo"><label class="form-label" for="estado">Estado</label><select class="form-select" id="estado" name="estado">{% for valor, etiqueta in [('activos','Activos'),('inactivos','Desactivados'),('todos','Todos')] %}<option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
+            <div class="alm-campo"><label class="form-label" for="existencia">Existencia</label><select class="form-select" id="existencia" name="existencia">{% for valor, etiqueta in [('','Todas'),('con','Con existencia'),('sin','Sin existencia')] %}<option value="{{ valor }}" {% if filtros.get('existencia','') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
+            <div class="alm-campo"><label class="form-label" for="orden">Ordenar</label><select class="form-select" id="orden" name="orden">{% for valor, etiqueta in [('descripcion','Producto'),('codigo','Código'),('existencia_asc','Menor existencia'),('existencia_desc','Mayor existencia')] %}<option value="{{ valor }}" {% if filtros.get('orden','descripcion') == valor %}selected{% endif %}>{{ etiqueta }}</option>{% endfor %}</select></div>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-filter me-1"></i>Filtrar</button>
         </div>
     </form>
 
     <div class="alm-table table-responsive">
         {% if articulos %}
         <table class="table table-hover mb-0">
-            <thead><tr><th>Código</th><th>Producto</th><th>Grupo</th><th>Presentación</th><th>Tipo</th><th class="num">Existencia</th><th>Estado</th><th>Acciones</th></tr></thead>
+            <thead><tr><th>Código</th><th>Producto</th><th>Grupo</th><th>Presentación</th><th>Tipo</th><th class="num">Existencia</th><th>Estado</th><th class="alm-acciones">Acciones</th></tr></thead>
             <tbody>
             {% for articulo in articulos %}
             <tr class="{{ '' if articulo['activo'] else 'alm-inactivo' }}">
                 <td class="alm-codigo">{{ articulo['codigo'] }}</td>
-                <td><strong>{{ articulo['descripcion'] }}</strong></td>
-                <td>{{ articulo['grupo'] or '—' }}</td>
-                <td>{{ articulo['presentacion'] or articulo['unidad'] }}</td>
+                <td class="alm-producto"><strong>{{ articulo['descripcion'] }}</strong></td>
+                <td class="alm-grupo">{{ articulo['grupo'] or '—' }}</td>
+                <td class="alm-presentacion">{{ articulo['presentacion'] or articulo['unidad'] }}</td>
                 <td><span class="alm-chip {{ 'alm-med' if articulo['tipo'] == 'MEDICAMENTO' else 'alm-mat' }}">{{ etiquetas_tipo.get(articulo['tipo'], articulo['tipo']) }}</span></td>
                 <td class="num {{ 'alm-cero' if articulo['existencia']|float <= 0 else '' }}">{{ articulo['existencia']|cantidad }}</td>
                 <td><span class="alm-chip {{ '' if articulo['activo'] else 'alm-off' }}">{{ 'Activo' if articulo['activo'] else 'Desactivado' }}</span></td>
-                <td class="text-nowrap">
+                <td class="alm-acciones text-nowrap">
                     <div class="d-flex gap-2 flex-nowrap">
                         <a class="btn btn-accion-editar" href="{{ url_for('facturacion_almacen_movimientos', articulo_id=articulo['id']) }}" title="Ver movimientos"><i class="fas fa-list-ul"></i> Kardex</a>
                         {% if articulo['activo'] and can('almacen.movimientos') %}
@@ -85,10 +122,10 @@
                         <a class="btn btn-accion-editar" href="{{ url_for('facturacion_almacen_salida', articulo_id=articulo['id']) }}" title="Registrar salida"><i class="fas fa-arrow-up"></i></a>
                         {% endif %}
                         {% if can('almacen.gestionar') %}
-                        <a class="btn btn-accion-editar" href="{{ url_for('facturacion_almacen_editar', articulo_id=articulo['id']) }}"><i class="fas fa-edit"></i> Editar</a>
+                        <a class="btn btn-accion-editar" href="{{ url_for('facturacion_almacen_editar', articulo_id=articulo['id']) }}" title="Editar"><i class="fas fa-edit"></i> Editar</a>
                         <form method="POST" action="{{ url_for('facturacion_almacen_estado', articulo_id=articulo['id']) }}"
                               data-confirm-submit="{{ ('¿Desactivar ' ~ articulo['codigo'] ~ '? No podrá recibir movimientos ni usarse en emergencias; su historial se conserva.') if articulo['activo'] else ('¿Activar ' ~ articulo['codigo'] ~ '?') }}">
-                            <button class="btn btn-accion-editar" type="submit">
+                            <button class="btn btn-accion-editar" type="submit" title="{{ 'Desactivar' if articulo['activo'] else 'Activar' }}">
                                 {% if articulo['activo'] %}<i class="fas fa-toggle-off"></i> Desactivar{% else %}<i class="fas fa-toggle-on"></i> Activar{% endif %}
                             </button>
                         </form>

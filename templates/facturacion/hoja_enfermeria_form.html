@@ -11,13 +11,11 @@
     .nursing-header { background:linear-gradient(135deg,{{ tema.primary }}12, var(--ars-shell-surface, #fff)); }
     .nursing-card h2 { padding-bottom:.65rem; margin-bottom:1rem; border-bottom:1px solid var(--ars-shell-border); color:var(--primary-dark); font-size:1rem; }
     .required::after { content:" *"; color:var(--primary-color); }
-    .supply-table { min-width:880px; table-layout:fixed; }
+    .supply-table { min-width:640px; table-layout:fixed; }
     .supply-table th:nth-child(1) { width:16%; }
-    .supply-table th:nth-child(2) { width:14%; }
-    .supply-table th:nth-child(3) { width:32%; }
-    .supply-table th:nth-child(4) { width:13%; }
-    .supply-table th:nth-child(5) { width:20%; }
-    .supply-table th:nth-child(6) { width:5%; }
+    .supply-table th:nth-child(2) { width:46%; }
+    .supply-table th:nth-child(3) { width:30%; }
+    .supply-table th:nth-child(4) { width:8%; }
     .supply-table th { background:var(--primary-dark)!important; color:white!important; font-size:.75rem; }
     .supply-table td { padding:.4rem; }
     .supply-table .form-control { width:100%; min-width:0; }
@@ -69,7 +67,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-3"><h2 class="mb-0 border-0 p-0">Medicamentos y materiales médicos suministrados</h2><button class="btn btn-sm btn-outline-primary" type="button" id="addRow"><i class="fas fa-plus me-1"></i>Agregar línea</button></div>
                 <div class="table-responsive">
                     <table class="table supply-table align-middle mb-0">
-                        <thead><tr><th>Fecha</th><th>Hora</th><th>Detalle</th><th>Cantidad</th><th>Dosis / vía</th><th></th></tr></thead>
+                        <thead><tr><th>Cantidad</th><th>Detalle</th><th>Dosis / vía</th><th></th></tr></thead>
                         <tbody id="supplyRows"></tbody>
                     </table>
                 </div>
@@ -85,10 +83,8 @@
 </div>
 <template id="rowTemplate">
     <tr>
-        <td><input class="form-control form-control-sm line-date" type="date" name="fecha_linea[]" required></td>
-        <td><input class="form-control form-control-sm line-time" type="time" name="hora_linea[]" required></td>
-        <td><input class="form-control form-control-sm" name="detalle[]" maxlength="500" placeholder="Describa el detalle" required></td>
         <td><input class="form-control form-control-sm" name="cantidad[]" maxlength="100" placeholder="Cantidad"></td>
+        <td><input class="form-control form-control-sm" name="detalle[]" maxlength="500" placeholder="Describa el detalle" required></td>
         <td><input class="form-control form-control-sm" name="dosis_via[]" maxlength="200" placeholder="Dosis o vía"></td>
         <td><button class="btn btn-sm btn-outline-secondary remove-row" type="button" title="Quitar"><i class="fas fa-times"></i></button></td>
     </tr>
@@ -161,7 +157,6 @@
         }
         [...emergency.options].forEach((item,index) => { if(index){ item.hidden=item.dataset.paciente!==patient.value; item.disabled=item.hidden; }});
         if (emergency.selectedOptions[0]?.disabled) emergency.value='';
-        syncRows();
     }
     async function completarDesdeExpediente() {
         const id = patient.value;
@@ -187,16 +182,11 @@
             return;
         }
     }
-    function syncRows() {
-        rows.querySelectorAll('.line-date').forEach(input => { if(!input.value) input.value=document.getElementById('fecha_servicio').value; });
-        rows.querySelectorAll('.line-time').forEach(input => { if(!input.value) input.value=document.getElementById('hora_servicio').value; });
-    }
     function addRow() {
         rows.appendChild(template.content.cloneNode(true));
         rows.lastElementChild.querySelector('.remove-row').addEventListener('click', event => {
             if (rows.children.length > 1) event.currentTarget.closest('tr').remove();
         });
-        syncRows();
     }
     document.getElementById('addRow').addEventListener('click', addRow);
     patient.addEventListener('change', () => {
@@ -204,8 +194,6 @@
         completarDesdeExpediente();
     });
     document.getElementById('fecha_servicio').addEventListener('change', patientData);
-    document.getElementById('hora_servicio').addEventListener('change', syncRows);
-    document.getElementById('firma_responsable').addEventListener('input', syncRows);
     addRow(); addRow(); addRow();
     patientData();
     completarDesdeExpediente();
